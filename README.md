@@ -12,9 +12,13 @@ How to write a deck, syntax by syntax: **[AUTHORING.md](AUTHORING.md)**.
 With Homebrew (macOS 13+, Apple silicon and Intel):
 
 ```bash
-brew install sammyrulez/tap/deckperfect
+brew tap sammyrulez/tap             # once
+brew install deckperfect
 deckperfect-fetch-fonts --install   # optional: the free fonts the themes ask for
 ```
+
+Without the tap, `brew install sammyrulez/tap/deckperfect` does the same in one
+command. `brew upgrade deckperfect` brings in new releases.
 
 The formula ships the JavaScript engines too: formulas, code highlighting and
 diagrams work straight away.
