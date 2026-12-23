@@ -1,4 +1,4 @@
-# deckperfect
+# DecKPerfect
 
 Renders a Markdown presentation as a PDF, with an engine written from scratch in
 Swift: its own Markdown parser, a stylesheet cascade of contextual groups, layout
