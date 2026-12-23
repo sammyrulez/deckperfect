@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documentation — deckperfect</title>
+<meta name="description" content="The complete manual for deckperfect: installation, command line, Markdown syntax, directives, themes, projector mode, MCP server, fonts and layout.">
+<meta property="og:title" content="Documentation — deckperfect">
+<meta property="og:description" content="The complete manual for deckperfect: installation, command line, Markdown syntax, directives, themes, projector mode, MCP server, fonts and layout.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,600;125,800;125,900&amp;family=Onest:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+html{scroll-behavior:smooth}@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{margin:0;background:#0F0A0D}
+a{color:#b30e4a}a:hover{color:#8f2d56}
+code,pre{font-family:'JetBrains Mono',ui-monospace,monospace}
+.d p code,.d li code,.t code{font-size:0.86em;background:#F5F2EE;padding:1px 6px;border-radius:4px;color:#8f2d56}
+.d pre{margin:0;background:#0F0A0D;color:#F1ECE6;border-radius:10px;padding:22px 26px;font-size:14px;line-height:1.75;overflow-x:auto}
+.d h2{margin:0;font-family:Archivo,sans-serif;font-stretch:125%;font-weight:900;font-size:34px;line-height:1.05;text-transform:uppercase}
+.d h3{margin:12px 0 0;font-family:Archivo,sans-serif;font-stretch:125%;font-weight:800;font-size:17px;text-transform:uppercase}
+.d p{margin:0}
+.lbl{font-size:12px;letter-spacing:0.1em;text-transform:uppercase;color:#d81159;font-weight:600}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:15px}
+.t th{text-align:left;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;font-weight:600;padding:12px 16px 12px 0;border-bottom:2px solid #0F0A0D}
+.t td{padding:12px 16px 12px 0;border-bottom:1px solid #E6E0DA;vertical-align:top;color:#3A2E34}
+.side a{color:#3A2E34;text-decoration:none;padding:7px 0;display:block;font-size:14px;border-bottom:1px solid #EEE8E2}
+.side a:hover{color:#d81159}
+</style>
+</head>
+<body>
+<div class="d" style="background: #FFFFFF; color: #0F0A0D; font-family: Onest, system-ui, sans-serif; font-size: 16px; line-height: 1.65; overflow-x: hidden">
+
+<section style="background: #0F0A0D; color: #FFFFFF; overflow: hidden">
+<nav style="max-width: 1360px; margin: 0 auto; padding: 24px 40px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<a href="index.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #FFFFFF">
+<span aria-hidden="true" style="width: 18px; height: 18px; background: #d81159; clip-path: polygon(0 0, 100% 0, 100% 35%, 45% 35%, 45% 100%, 0 100%)"></span>
+<span style="font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 900; font-size: 18px; text-transform: uppercase">deckperfect</span>
+</a>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 28px; font-size: 13px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em">
+<a href="index.html" style="text-decoration: none; color: #FFFFFF">Home</a>
+<a href="https://github.com/sammyrulez/deckperfect" style="text-decoration: none; color: #0F0A0D; background: #FFFFFF; padding: 12px 22px; border-radius: 999px; font-weight: 600">GitHub</a>
+</div>
+</nav>
+<div style="max-width: 1360px; margin: 0 auto; padding: 56px 40px 8px; display: flex; flex-wrap: wrap; gap: 32px; justify-content: space-between; align-items: flex-end">
+<h1 style="margin: 0; font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 900; font-size: 44px; line-height: 0.98; text-transform: uppercase">The complete<br>manual</h1>
+<p style="margin: 0; max-width: 460px; font-size: 15px; color: #CFC4C9">A reference for the Markdown a deck is written in: what the parser recognises, what each directive does, and where the behaviour differs from the Markdown you are used to. Everything here is implemented; what is read but has no effect is marked as such.</p>
+</div>
+<p aria-hidden="true" style="margin: 0; padding: 0 16px; font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 900; font-size: clamp(72px, 19vw, 280px); line-height: 0.82; text-transform: uppercase; white-space: nowrap; text-align: center; color: #d81159; transform: translateY(5%)">Docs</p>
+</section>
+
+<div style="max-width: 1360px; margin: 0 auto; padding: 88px 40px 112px; display: flex; flex-wrap: wrap; gap: 72px; align-items: flex-start">
+
+<aside class="side" style="flex: 1 1 220px; max-width: 260px; display: flex; flex-direction: column">
+<span class="lbl" style="padding-bottom: 8px">[Get started]</span>
+<a href="#install">01 Installation</a>
+<a href="#usage">02 Command line</a>
+<span class="lbl" style="padding: 28px 0 8px">[Write a deck]</span>
+<a href="#shape">03 Shape of a document</a>
+<a href="#text">04 Text and notes</a>
+<a href="#images">05 Images and filters</a>
+<a href="#code">06 Code</a>
+<a href="#formulas">07 Formulas, diagrams, charts</a>
+<a href="#columns">08 Columns</a>
+<a href="#directives">09 Directives</a>
+<a href="#themes">10 Themes</a>
+<span class="lbl" style="padding: 28px 0 8px">[Present and beyond]</span>
+<a href="#present">11 Projector mode</a>
+<a href="#mcp">12 MCP server</a>
+<a href="#fonts">13 Fonts</a>
+<a href="#layout">14 How the layout decides</a>
+<a href="#check">15 Checking your deck</a>
+</aside>
+
+<main style="flex: 999 1 560px; min-width: 0; max-width: 860px; display: flex; flex-direction: column; gap: 88px">
+
+<section id="install" style="display: flex; flex-direction: column; gap: 18px">
+<span class="lbl">[01]</span>
+<h2>Installation</h2>
+<p>With Homebrew, on macOS 13+ (Apple silicon and Intel). The formula ships the JavaScript engines too: formulas, code highlighting and diagrams work straight away.</p>
+<pre>brew tap sammyrulez/tap             # once
+brew install deckperfect
+deckperfect-fetch-fonts --install   # optional: the free fonts the themes ask for</pre>
+<h3>From source</h3>
+<p>Requires the Swift toolchain (the Command Line Tools are enough). No external dependency: the render never opens the network. The JavaScript bundles are not in the repository and are downloaded once:</p>
+<pre>swift build -c release
+cp .build/release/deckperfect /usr/local/bin/
+Scripts/fetch-engines.sh ~/deckperfect-engines
+export DECKPERFECT_ENGINES=~/deckperfect-engines</pre>
+<p>Without them the render still works: a formula stays its TeX source, a diagram its definition, code falls back to the internal highlighter, and a warning says which file is missing.</p>
+</section>
+
+<section id="usage" style="display: flex; flex-direction: column; gap: 18px">
+<span class="lbl">[02]</span>
+<h2>Command line</h2>
+<pre>deckperfect talk.md                        # → talk.pdf
+deckperfect talk.md -o build/talk.pdf -t dark -v 2
+deckperfect talk.md --autoscale --notes
+deckperfect talk.md --present              # present on screen
+deckperfect talk.md --textbundle talk.textbundle</pre>
+<div style="overflow-x: auto">
+<table class="t">
+<thead><tr><th scope="col" style="width: 38%">Option</th><th scope="col" style="width: 62%">Effect</th></tr></thead>
+<tbody>
+<tr><td><code>-o, --output &lt;file&gt;</code></td><td>Destination PDF (default: the input with a .pdf extension)</td></tr>
+<tr><td><code>-t, --theme &lt;name&gt;</code></td><td>Bundled theme: plain, dark, ink, zodiak, folio, signal, rally</td></tr>
+<tr><td><code>--theme-file &lt;file&gt;</code></td><td>External theme in the JSON theme format (.dstheme)</td></tr>
+<tr><td><code>-v, --variant &lt;n&gt;</code></td><td>Colour variant, 1-based</td></tr>
+<tr><td><code>-a, --aspect &lt;16:9|4:3&gt;</code></td><td>Force the aspect ratio</td></tr>
+<tr><td><code>--notes</code></td><td>A presenter notes page after every slide</td></tr>
+<tr><td><code>--autoscale</code></td><td>Turn autoscale on for every slide</td></tr>
+<tr><td><code>--substitute-font &lt;from=to&gt;</code></td><td>Substitute an unavailable font (repeatable)</td></tr>
+<tr><td><code>--engines &lt;dir&gt;</code></td><td>Directory of the JavaScript engines; none turns them off</td></tr>
+<tr><td><code>--strict</code></td><td>Exit with code 1 when there are warnings</td></tr>
+<tr><td><code>--present</code></td><td>Present on screen instead of writing the PDF</td></tr>
+<tr><td><code>--choose-theme</code></td><td>Choose a theme by eye and write it into the deck</td></tr>
+<tr><td><code>--textbundle &lt;out&gt;</code></td><td>Write a TextBundle instead of the PDF</td></tr>
+<tr><td><code>--mcp</code></td><td>Run as an MCP server on stdin/stdout</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section id="shape" style="display: flex; flex-direction: column; gap: 18px">
+<span class="lbl">[03]</span>
+<h2>Shape of a document</h2>
+<p>A deck is one Markdown file: an optional block of metadata at the top, then slides separated by <code>---</code> (ignored inside a code block).</p>
+<pre>theme: dark
+slidenumbers: true
+footer: My talk · a conference
+
+# First slide
+
+---
+
+# Second slide
+
+Some text.</pre>
+<p>The metadata block runs from the first line until a line that is not a <code>key: value</code> pair. An unknown key is skipped with a warning. The same directives can be written as <strong>YAML frontmatter</strong>, next to Obsidian properties; a plain directive beats the YAML one. With <code>slide-dividers: #, ##</code> headers start a new slide.</p>
+</section>
+
+<section id="text" style="display: flex; flex-direction: column; gap: 18px">
+<span class="lbl">[04]</span>
+<h2>Text and notes</h2>
+<p><strong>Blocks</strong>: headers, paragraphs, ordered and unordered lists (nested with two spaces), quotes with the author on a <code>-- Author</code> line, aligned tables, footnotes <code>[^1]:</code>. <strong>Inline</strong>: strong, emphatic, code, struck through, links, emoji <code>:smile:</code>. A line break written in the source shows up in the PDF.</p>
+<pre># [fit] A title that fills the slide
+
+^ This is a presenter note.
+
+&lt;!-- This never reaches the PDF --&gt;
+
+&lt;a name="details"/&gt;
+Jump to the [details](#details).</pre>
+<p><code>[fit]</code> grows the title until the line touches the margins. Notes start with <code>^</code>. Internal links need a declared destination: a reference without one is reported.</p>
+</section>
+
+<section id="images" style="display: flex; flex-direction: column; gap: 18px">
+<span class="lbl">[05]</span>
+<h2>Images and filters</h2>
+<p><code>![](x.png)</code> is a full-page background (several images split into columns), <code>![left]</code> and <code>![right]</code> a half-slide split, <code>![inline]</code> stays in the flow. Modifiers: <code>fit</code>, <code>fill</code>, <code>corner-radius(n)</code>, a percentage. SVG is parsed and drawn natively.</p>
+<pre>![original](photo.jpg)                    no filter
+![left bw](photo.jpg)                     black and white
+![sepia(0.7) vignette(0.5)](photo.jpg)    composable
+![alpha(0.6) alt(A bar chart)](photo.jpg)</pre>
+<p>When text sits over a background, the theme filter keeps it legible. The filters are reproduced with CoreImage pipelines and the constants of the reference implementation; their intensity is independent of the photo's resolution.</p>
+</section>
+
+<section id="code" style="display: flex; flex-direction: column; gap: 18px">
+<span class="lbl">[06]</span>
+<h2>Code</h2>
+<p>highlight.js highlighting over 194 languages. <code>code-background: box(theme)</code>, <code>window(theme)</code> or <code>plain</code> pick the frame among 75 themes; <code>window</code> adds the macOS-style title bar.</p>
+<pre>```swift, [.line-numbers: true], [.title: Layout.swift]
+func autoscale(area: CGRect) -&gt; CGFloat { … }
+```</pre>
+<p>Several consecutive <code>[.code-highlight: 2-4]</code> directives become a sequence of steps under <code>--present</code>: the lines not highlighted stay dimmed.</p>
+</section>
+
+<section id="formulas" style="display: flex; flex-direction: column; gap: 18px">
+<span class="lbl">[07]</span>
+<h2>Formulas, diagrams, charts</h2>
+<p><strong>Formulas</strong>: <code>$$…$$</code> on lines of its own for a block formula, inside a sentence for an inline one that follows the size, colour and baseline of the text. <strong>Diagrams</strong>: a <code>mermaid</code> fence becomes a vector diagram; <code>[.graph: look(excalidraw)]</code> draws it with a sketched stroke. <strong>Charts</strong>: a <code>plot</code> fence with an Observable Plot JSON specification, also from a CSV or JSON <code>dataFile</code>. <strong>QR codes</strong>: a <code>qr</code> fence with a link.</p>
+<pre>```plot
+{"marks": [{"type": "barY", "data": [{"q": "Q1", "v": 12}, {"q": "Q2", "v": 18}],
+  "options": {"x": "q", "y": "v"}}]}
+```</pre>
+</section>
+
+<section id="columns" style="display: flex; flex-direction: column; gap: 18px">
+<span class="lbl">[08]</span>
+<h2>Columns</h2>
+<p><code>[.column]</code> starts a new column; <code>[.end-columns]</code> returns to the full-width flow.</p>
+<pre># Comparison
+
+[.column]
+## Before
+- slow
+
+[.column]
+## After
+- fast</pre>
+</section>
+
+<section id="directives" style="display: flex; flex-direction: column; gap: 18px">
+<span class="lbl">[09]</span>
+<h2>Directives</h2>
+<p>Two surfaces, the same keys. <strong>Document directives</strong> go in the preamble as <code>key: value</code>; <strong>slide directives</strong> are written <code>[.key: value]</code> on a line of their own and beat the document ones. A bare <code>[.key]</code> counts as true.</p>
+<div style="overflow-x: auto">
+<table class="t">
+<thead><tr><th scope="col" style="width: 36%">Key</th><th scope="col" style="width: 64%">Effect</th></tr></thead>
+<tbody>
+<tr><td><code>theme</code></td><td>Bundled theme, with a variant: Zodiak, 2</td></tr>
+<tr><td><code>autoscale</code></td><td>Shrinks the content until it fits</td></tr>
+<tr><td><code>slidenumbers</code>, <code>slide-count</code></td><td>The slide number, with the total</td></tr>
+<tr><td><code>footer</code>, <code>[.hide-footer]</code></td><td>The footer, and how to hide it</td></tr>
+<tr><td><code>build-lists</code></td><td>List items appear one at a time under --present</td></tr>
+<tr><td><code>aspect-ratio</code></td><td>16:9 or 4:3</td></tr>
+<tr><td><code>fit-header</code></td><td>Header levels that get [fit] automatically</td></tr>
+<tr><td><code>background-color</code>, <code>text</code>, <code>header</code></td><td>Background, body text and header colours</td></tr>
+<tr><td><code>background-image</code></td><td>The same background on every slide</td></tr>
+<tr><td><code>[.header-vertical-alignment]</code></td><td>top, center or bottom</td></tr>
+<tr><td><code>slide-transition</code></td><td>The transition, under --present</td></tr>
+<tr><td><code>paragraphs-as-presenter-notes</code></td><td>Every paragraph becomes a note</td></tr>
+</tbody>
+</table>
+</div>
+<p>Four directives only work in brackets, on a slide: <code>[.hide-footer:]</code>, <code>[.header-vertical-alignment:]</code>, <code>[.table-separator:]</code> and <code>[.code-highlight:]</code>.</p>
+</section>
+
+<section id="themes" style="display: flex; flex-direction: column; gap: 18px">
+<span class="lbl">[10]</span>
+<h2>Themes</h2>
+<p><code>theme: Folio, 3</code> picks the theme and its variant, counted from 1. The name ignores case and spaces. To choose by eye: <code>deckperfect talk.md --choose-theme</code>.</p>
+<div style="overflow-x: auto">
+<table class="t">
+<thead><tr><th scope="col" style="width: 16%">Theme</th><th scope="col" style="width: 52%">Character</th><th scope="col" style="width: 32%">Variants</th></tr></thead>
+<tbody>
+<tr><td><code>plain</code></td><td>Helvetica Neue, neutral</td><td>light, warm</td></tr>
+<tr><td><code>dark</code></td><td>Helvetica Neue on dark grounds</td><td>midnight, forest</td></tr>
+<tr><td><code>ink</code></td><td>Georgia on paper</td><td>paper</td></tr>
+<tr><td><code>zodiak</code></td><td>The Zodiak display serif with DM Sans, ✦ bullets, photos blurred under a veil</td><td>nocturne, vellum, eclipse, rose</td></tr>
+<tr><td><code>folio</code></td><td>Newsreader throughout, tracked small-caps sub-heads, book margins</td><td>ivory, sage, library, harbour</td></tr>
+<tr><td><code>signal</code></td><td>Space Grotesk and IBM Plex, monospaced uppercase labels, pixellated photos</td><td>terminal, beacon, hazard, radar</td></tr>
+<tr><td><code>rally</code></td><td>League Gothic capitals at poster sizes, Barlow text, saturated grounds</td><td>varsity, flare, pitch, chalk</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section id="present" style="display: flex; flex-direction: column; gap: 18px">
+<span class="lbl">[11]</span>
+<h2>Projector mode</h2>
+<p><code>--present</code> opens the deck on screen with the same layout and drawing code as the PDF. With one display only the projection opens; with two or more the other shows the <strong>presenter view</strong>: current and next slide, a clock and the notes.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px">
+<div style="background: #0F0A0D; color: #FFFFFF; border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 6px"><code style="font-size: 18px; color: #73d2de">→ space</code><span style="font-size: 13px; color: #CFC4C9">Next step or slide</span></div>
+<div style="background: #0F0A0D; color: #FFFFFF; border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 6px"><code style="font-size: 18px; color: #73d2de">←</code><span style="font-size: 13px; color: #CFC4C9">Back, symmetrically</span></div>
+<div style="background: #0F0A0D; color: #FFFFFF; border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 6px"><code style="font-size: 18px; color: #73d2de">b</code><span style="font-size: 13px; color: #CFC4C9">Black screen</span></div>
+<div style="background: #d81159; color: #FFFFFF; border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 6px"><code style="font-size: 18px; color: #FFFFFF">esc</code><span style="font-size: 13px; color: #FFE3EC">Leave the presentation</span></div>
+</div>
+<p>Only two kinds of <strong>build step</strong>: lists with <code>build-lists: true</code> and sequences of <code>[.code-highlight:]</code>. The space is reserved from the start, so nothing moves. <strong>Transitions</strong> are declared with <code>slide-transition: fade(0.5)</code>: fade, fadeThroughColor, zoom, push, reveal, doorway, cube, crossZoom, dots.</p>
+</section>
+
+<section id="mcp" style="display: flex; flex-direction: column; gap: 18px">
+<span class="lbl">[12]</span>
+<h2>MCP server</h2>
+<p><code>deckperfect --mcp</code> turns the executable into a local <a href="https://modelcontextprotocol.io">Model Context Protocol</a> server on stdio, so that an AI assistant (Claude Code, Claude Desktop, Codex, any client of local stdio MCP servers) can search this documentation, open decks, inspect slides, builds, warnings and layout, render slides and Markdown to PNG, export PNG and PDF, manage themes, browse fonts and drive the projector mode. Without the flag the command line behaves as always.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px">
+<div style="background: #d81159; color: #FFFFFF; border-radius: 10px; padding: 18px 20px; display: flex; flex-direction: column"><span style="font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 900; font-size: 40px; line-height: 1">28</span><span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #FFE3EC">Tools</span></div>
+<div style="background: #0F0A0D; color: #FFFFFF; border-radius: 10px; padding: 18px 20px; display: flex; flex-direction: column"><span style="font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 900; font-size: 40px; line-height: 1">7</span><span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #CFC4C9">Groups</span></div>
+<div style="background: #0F0A0D; color: #FFFFFF; border-radius: 10px; padding: 18px 20px; display: flex; flex-direction: column"><span style="font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 900; font-size: 40px; line-height: 1; color: #ffbc42">1</span><span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #CFC4C9">Tool edits your source</span></div>
+<div style="background: #218380; color: #FFFFFF; border-radius: 10px; padding: 18px 20px; display: flex; flex-direction: column"><span style="font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 900; font-size: 40px; line-height: 1">stdio</span><span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #E6FAFC">Local, no network</span></div>
+</div>
+<h3>Register it</h3>
+<p>With Claude Code:</p>
+<pre>claude mcp add deckperfect -- deckperfect --mcp</pre>
+<p>Or in the JSON configuration of a client (Claude Desktop's <code>claude_desktop_config.json</code>, a project's <code>.mcp.json</code>, …):</p>
+<pre>{
+  "mcpServers": {
+    "deckperfect": {
+      "command": "deckperfect",
+      "args": ["--mcp"]
+    }
+  }
+}</pre>
+<p>With a source build, put the absolute path of <code>.build/release/deckperfect</code> in <code>command</code>; <code>"args": ["--mcp", "--engines", "/path/to/Engines"]</code> points at the JavaScript engines when they are not next to the executable.</p>
+
+<h3>The tools</h3>
+<p>Every tool works on a <code>documentID</code> returned by <code>open_document</code>, except the info, documentation, theme library and font tools, and <code>render_markdown</code>.</p>
+<div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px">
+<span class="lbl">Info and documentation · 3</span>
+<div style="overflow-x: auto">
+<table class="t">
+<thead><tr><th scope="col" style="width: 34%">Tool</th><th scope="col" style="width: 66%">What it does</th></tr></thead>
+<tbody>
+<tr><td><code>get_app_info</code></td><td>Version, MCP protocol versions, the theme library location, which JavaScript engines are installed</td></tr>
+<tr><td><code>search_documentation</code></td><td>Search the README and AUTHORING.md by section</td></tr>
+<tr><td><code>read_documentation</code></td><td>Read a topic found by the search, or <code>index</code> for the list of every topic; also served as <code>deckperfect://docs/…</code> resources</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px">
+<span class="lbl">Documents · 3</span>
+<div style="overflow-x: auto">
+<table class="t">
+<thead><tr><th scope="col" style="width: 34%">Tool</th><th scope="col" style="width: 66%">What it does</th></tr></thead>
+<tbody>
+<tr><td><code>open_document</code></td><td>Open a deck by path (absolute, or relative to the working directory) and get its <code>documentID</code>; the file is re-read when it changes</td></tr>
+<tr><td><code>get_document_state</code></td><td>Path, revision, slide count, aspect ratio and effective theme of an open deck</td></tr>
+<tr><td><code>close_document</code></td><td>Forget an open document; refused while it is being presented</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px">
+<span class="lbl">Inspection · 4</span>
+<div style="overflow-x: auto">
+<table class="t">
+<thead><tr><th scope="col" style="width: 34%">Tool</th><th scope="col" style="width: 66%">What it does</th></tr></thead>
+<tbody>
+<tr><td><code>inspect_slides</code></td><td>Titles, build steps, presenter notes and warnings per slide, plus the document's own warnings</td></tr>
+<tr><td><code>inspect_slide_content</code></td><td>The parsed tree of one slide: blocks, columns, images, notes, footer, options, what each build step reveals</td></tr>
+<tr><td><code>inspect_slide_layout</code></td><td>Whether each slide fits, whether autoscale shrank it, the frames of the laid-out nodes</td></tr>
+<tr><td><code>read_slide_source</code></td><td>The Markdown of each slide with its line range in the file</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px">
+<span class="lbl">Rendering and export · 3</span>
+<div style="overflow-x: auto">
+<table class="t">
+<thead><tr><th scope="col" style="width: 34%">Tool</th><th scope="col" style="width: 66%">What it does</th></tr></thead>
+<tbody>
+<tr><td><code>render_markdown</code></td><td>One inline Markdown slide to PNG, with optional theme, aspect ratio and asset directory: no file needed</td></tr>
+<tr><td><code>render_slide</code></td><td>One slide, at any build step, to PNG at a given pixel width</td></tr>
+<tr><td><code>export_presentation</code></td><td>All slides or one, final frames or every build, as PNG files or a one-slide-per-page vector PDF</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px">
+<span class="lbl">Themes · 9</span>
+<div style="overflow-x: auto">
+<table class="t">
+<thead><tr><th scope="col" style="width: 34%">Tool</th><th scope="col" style="width: 66%">What it does</th></tr></thead>
+<tbody>
+<tr><td><code>list_themes</code></td><td>The bundled themes and the user library, with their palettes</td></tr>
+<tr><td><code>inspect_theme</code></td><td>One theme and variant: its revision, variants and the styles it resolves to</td></tr>
+<tr><td><code>preview_themes</code></td><td>The document's own slides in every theme and variant, as one labelled PNG grid to choose from</td></tr>
+<tr><td><code>apply_theme</code></td><td>The theme of an open document for this session; a <code>theme:</code> directive in the Markdown still wins</td></tr>
+<tr><td><code>set_document_theme</code></td><td>Write <code>theme: Name, n</code> into the Markdown: the only tool that edits the source, refused if the file changed since the preview</td></tr>
+<tr><td><code>create_theme</code></td><td>Clone a theme into the user library under a new name</td></tr>
+<tr><td><code>customize_theme</code></td><td>Change colours, fonts, scales and styles of a library theme</td></tr>
+<tr><td><code>rename_theme</code></td><td>Rename a library theme, keeping its identifier</td></tr>
+<tr><td><code>remove_theme</code></td><td>Delete a library theme; bundled themes are read-only</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px">
+<span class="lbl">Fonts · 3</span>
+<div style="overflow-x: auto">
+<table class="t">
+<thead><tr><th scope="col" style="width: 34%">Tool</th><th scope="col" style="width: 66%">What it does</th></tr></thead>
+<tbody>
+<tr><td><code>list_fonts</code></td><td>Installed font faces by exact PostScript name, searchable</td></tr>
+<tr><td><code>inspect_font</code></td><td>One PostScript name: availability, family, style, weight and traits</td></tr>
+<tr><td><code>list_font_substitutes</code></td><td>The free-font catalogue and its state on this machine, as <code>--fonts</code></td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px">
+<span class="lbl">Presentation · 3</span>
+<div style="overflow-x: auto">
+<table class="t">
+<thead><tr><th scope="col" style="width: 34%">Tool</th><th scope="col" style="width: 66%">What it does</th></tr></thead>
+<tbody>
+<tr><td><code>start_presentation</code></td><td>Present an open deck full screen with the projector mode, in a child process</td></tr>
+<tr><td><code>navigate_presentation</code></td><td>Move step by step or jump to a slide, or read the current position</td></tr>
+<tr><td><code>stop_presentation</code></td><td>Stop presenting; already stopped counts as success</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<h3>Try asking</h3>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px">
+<div style="background: #F5F2EE; border-radius: 10px; padding: 20px; font-size: 15px">“Use deckperfect to find the documentation for presenter notes.”</div>
+<div style="background: #F5F2EE; border-radius: 10px; padding: 20px; font-size: 15px">“Open ~/talks/talk.md and check it for warnings.”</div>
+<div style="background: #F5F2EE; border-radius: 10px; padding: 20px; font-size: 15px">“Render slide 3 as a PNG.”</div>
+<div style="background: #F5F2EE; border-radius: 10px; padding: 20px; font-size: 15px">“Show me the themes for this deck, then set Folio 3.”</div>
+</div>
+<h3>Details worth knowing</h3>
+<p><strong>Output.</strong> Render tools create the output directory (or PDF file) atomically; its parent must exist and an existing output is replaced only with <code>overwrite: true</code>. PNG width is up to 8192 px, the height follows the deck's aspect ratio.</p>
+<p><strong>Theme library.</strong> User themes are <code>.dstheme</code> files in <code>~/Library/Application Support/deckperfect/Themes</code> (<code>DECKPERFECT_THEMES_DIR</code> overrides it). Bundled themes are read-only: <code>create_theme</code> clones them. Inside the server a deck's <code>theme:</code> may name a library theme; the plain command line never reads the library.</p>
+<p><strong>Presentations</strong> run in a child process (<code>deckperfect &lt;deck&gt; --present --present-control</code>): <code>esc</code> still ends them, and they close when the MCP client disconnects. Only full-screen mode exists.</p>
+<p><strong>Stdout</strong> carries protocol messages only; warnings and logs go to stderr, which MCP clients show in their logs. <code>Scripts/mcp-smoke.sh</code> runs an end-to-end session against the built executable.</p>
+</section>
+
+<section id="fonts" style="display: flex; flex-direction: column; gap: 18px">
+<span class="lbl">[13]</span>
+<h2>Fonts</h2>
+<p>Theme files can call for 45 font families; 43 are free (OFL-1.1, Apache-2.0, ITF-FFL-1.0). A catalogue maps every PostScript name onto the matching free family, with a chain of macOS fallbacks. Resolution order: <code>--substitute-font</code> → exact name → free family → system fallbacks.</p>
+<pre>deckperfect --fonts                     # what is needed, what is there
+Scripts/fetch-open-fonts.sh --install   # installs into ~/Library/Fonts</pre>
+</section>
+
+<section id="layout" style="display: flex; flex-direction: column; gap: 18px">
+<span class="lbl">[14]</span>
+<h2>How the layout decides</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px">
+<div style="background: #d81159; color: #FFFFFF; border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 10px"><span style="font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 900; font-size: 20px; text-transform: uppercase">The cascade</span><p style="font-size: 14px; color: #FFE3EC">Six booleans about the slide's composition pick the stylesheet group. To change how a slide is typeset, change what is on it.</p></div>
+<div style="background: #0F0A0D; color: #FFFFFF; border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 10px"><span style="font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 900; font-size: 20px; text-transform: uppercase; color: #ffbc42">Optical spacing</span><p style="font-size: 14px; color: #CFC4C9">From the baseline of one block's last line to the cap-height of the next one's first, as a multiple of the font size. Blank lines add no space.</p></div>
+<div style="background: #218380; color: #FFFFFF; border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 10px"><span style="font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 900; font-size: 20px; text-transform: uppercase">Autoscale</span><p style="font-size: 14px; color: #E6FAFC">A binary search on the total height re-runs the whole layout until the content fits, to 1 pt. Without it, overflow is reported in points.</p></div>
+</div>
+</section>
+
+<section id="check" style="display: flex; flex-direction: column; gap: 18px">
+<span class="lbl">[15]</span>
+<h2>Checking your deck</h2>
+<pre>deckperfect talk.md --strict        # exit 1 if there is any warning
+deckperfect talk.md --debug-frames  # draws the frame of every node</pre>
+<div style="overflow-x: auto">
+<table class="t">
+<thead><tr><th scope="col" style="width: 44%">Warning</th><th scope="col" style="width: 56%">What it means</th></tr></thead>
+<tbody>
+<tr><td><code>the content overflows by N pt</code></td><td>The slide is too full: add [.autoscale: true] or cut</td></tr>
+<tr><td><code>font not installed X → Y</code></td><td>A theme font is missing: Scripts/fetch-open-fonts.sh --install</td></tr>
+<tr><td><code>images not found: …</code></td><td>A path is wrong, or relative to the wrong directory</td></tr>
+<tr><td><code>unknown document directive</code></td><td>A typo in the preamble: the line was ignored</td></tr>
+<tr><td><code>internal link with no destination</code></td><td>A […](#x) with no matching &lt;a name="x"/&gt;</td></tr>
+<tr><td><code>engine not available</code></td><td>A JavaScript engine is missing: see Installation</td></tr>
+</tbody>
+</table>
+</div>
+<p>The decks in <code>Examples/</code> exercise everything described here: <code>showcase.md</code> for the whole engine, <code>filters.md</code> for the image filters, <code>media.md</code> for backgrounds and columns, <code>demo.md</code> for the basics.</p>
+</section>
+
+</main>
+</div>
+
+<footer style="background: #0F0A0D; color: #FFFFFF">
+<div style="max-width: 1360px; margin: 0 auto; padding: 40px; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center; font-size: 14px">
+<span style="font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 900; font-size: 16px; text-transform: uppercase">deckperfect</span>
+<a href="index.html" style="color: #FFFFFF; text-decoration: none; border: 1px solid #5A4A52; border-radius: 999px; padding: 12px 22px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em">← Back to home</a>
+</div>
+</footer>
+
+</div>
+</body>
+</html>
