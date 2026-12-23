@@ -159,7 +159,7 @@ full-screen mode is available.
 
 | Tool | What it does |
 |---|---|
-| `search_documentation`, `read_documentation` | Search and read `README.md` and `AUTHORING.md`, which are built into the executable, section by section. They are also exposed as `deckperfect://docs/…` resources. |
+| `search_documentation`, `read_documentation` | Search and read this guide, `AUTHORING.md` and `README.md`, which are built into the executable, section by section. They are also exposed as `deckperfect://docs/…` resources. |
 | `get_app_info` | Version, supported protocol versions, theme library location, engines found. |
 
 ## Logs

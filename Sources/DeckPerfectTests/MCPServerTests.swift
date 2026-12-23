@@ -247,7 +247,8 @@ func runMCPServerTests(_ t: TestRunner) {
         let uris = resources.compactMap { $0["uri"]?.stringValue }
         t.isTrue(uris.contains("deckperfect://docs/index"))
         t.isTrue(uris.contains("deckperfect://docs/authoring/4-code"), "sections by heading")
-        t.isTrue(uris.contains("deckperfect://docs/readme/mcp-server"), "the README as built, this section included")
+        t.isTrue(uris.contains("deckperfect://docs/readme/architecture"), "the README as built, this section included")
+        t.isTrue(uris.contains("deckperfect://docs/guide/mcp/register-the-server"), "the user guide, without page numbers")
         let read = h.request("resources/read", ["uri": "deckperfect://docs/authoring/4-code"])
         let contents = read["result"]?["contents"]?.arrayValue?.first
         t.equal(contents?["mimeType"]?.stringValue, "text/markdown")

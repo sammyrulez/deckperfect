@@ -13,7 +13,7 @@ import Foundation
 /// 4. `Engines/` at the package root, for `swift run`.
 ///
 /// If nothing is found the render carries on anyway, with the fallback output
-/// described in `README.md`.
+/// described in `docs/guide/06-fonts-and-engines.md`.
 public enum EngineResources {
     /// The files each engine expects, under the name they must carry inside the
     /// engines directory.
@@ -75,6 +75,6 @@ public enum EngineResources {
     public static func missingMessage(_ component: Component, feature: String) -> String {
         "\(feature): engine not available — «\(component.rawValue)» is missing.  "
             + "Point at the directory with --engines, or put it in Engines/ "
-            + "next to the executable (see README.md)."
+            + "next to the executable (see docs/guide/06-fonts-and-engines.md)."
     }
 }

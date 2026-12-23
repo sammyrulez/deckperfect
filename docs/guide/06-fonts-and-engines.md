@@ -158,7 +158,7 @@ Rendering never stops for a missing engine. Each feature falls back as in the
 table above, and one warning per missing file says what to do:
 
 ```
-warning: $$…$$ formulas: engine not available — «mathjax-svg.js» is missing.  Point at the directory with --engines, or put it in Engines/ next to the executable (see README.md).
+warning: $$…$$ formulas: engine not available — «mathjax-svg.js» is missing.  Point at the directory with --engines, or put it in Engines/ next to the executable (see docs/guide/06-fonts-and-engines.md).
 ```
 
 These warnings count for `--strict`.

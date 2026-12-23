@@ -254,7 +254,7 @@ public final class MCPServer {
         and build steps as PNG or as a one-slide-per-page vector PDF. Theme tools manage the \
         bundled themes (immutable) and a user library of .dstheme files; a theme: directive in the \
         Markdown wins over apply_theme. Font IDs are exact PostScript names. search_documentation \
-        and read_documentation cover the README and the authoring guide.
+        and read_documentation cover the README, the authoring guide and the user guide.
         """
 
     // MARK: - Tools

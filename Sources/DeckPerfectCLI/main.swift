@@ -42,7 +42,7 @@ func usage() -> String {
           --preview-slides <n,n,n>
                                 With --choose-theme: the slides to preview (default: chosen)
           --mcp                 Run as a Model Context Protocol server on stdin/stdout
-                                (for AI assistants; see README.md, "MCP server")
+                                (for AI assistants; see docs/guide/07-mcp.md)
       -h, --help                Show this message
           --fonts               List the catalogue of free fonts and what is installed
           --version             Show the version
