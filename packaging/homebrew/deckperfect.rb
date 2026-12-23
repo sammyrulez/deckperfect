@@ -1,12 +1,11 @@
 # Template for the formula published in sammyrulez/homebrew-tap.
-# The release workflow fills in @TAG@, @VERSION@ and @SHA256@.
+# The release workflow fills in @TAG@ and @SHA256@ (the version comes from the URL).
 class Deckperfect < Formula
   desc "Renders Markdown presentations as PDF and presents them on screen"
   homepage "https://github.com/sammyrulez/deckperfect"
-  license "MIT"
   url "https://github.com/sammyrulez/deckperfect/releases/download/@TAG@/deckperfect-@TAG@-macos-universal.tar.gz"
-  version "@VERSION@"
   sha256 "@SHA256@"
+  license "MIT"
 
   depends_on macos: :ventura
 
