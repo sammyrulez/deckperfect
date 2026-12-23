@@ -905,9 +905,10 @@ final class MCPContext {
             MCPTool(
                 name: "search_documentation",
                 title: "Search documentation",
-                description: "Search deckperfect's documentation — the README (installation, usage, projector"
-                    + " mode, engines, fonts, MCP server) and the authoring guide (Markdown syntax, images, code,"
-                    + " formulas, diagrams, columns, directives, presenting) — by section.",
+                description: "Search deckperfect's documentation — the user guide (installation, command line,"
+                    + " themes, projector mode, export, fonts and engines, MCP server, recipes, troubleshooting),"
+                    + " the authoring guide (Markdown syntax, images, code, formulas, diagrams, columns,"
+                    + " directives, presenting) and the README (architecture) — by section.",
                 inputSchema: Schema.object([
                     ("query", Schema.string("Words to look for.", minLength: 1)),
                     ("limit", Schema.integer("Results (default 10).", minimum: 1, maximum: 50)),

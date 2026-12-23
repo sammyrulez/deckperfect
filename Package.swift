@@ -10,7 +10,7 @@ let package = Package(
         .library(name: "DeckPerfect", targets: ["DeckPerfect"]),
     ],
     targets: [
-        // README.md and AUTHORING.md become Swift string constants at build
+        // README.md, AUTHORING.md and the user guide become Swift string constants at build
         // time, for the documentation tools of `deckperfect --mcp`: the binary
         // carries them, nothing has to be installed next to it.
         .executableTarget(name: "DocsEmbedder", path: "Sources/DocsEmbedder"),

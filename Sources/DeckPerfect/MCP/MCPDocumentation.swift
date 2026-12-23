@@ -1,8 +1,9 @@
 import Foundation
 
-/// The documentation the server can search and read: README.md and
-/// AUTHORING.md, embedded in the binary at build time and cut into topics at
-/// their headings.
+/// The documentation the server can search and read: README.md, AUTHORING.md
+/// and the pages of the user guide (`docs/guide/NN-name.md`), embedded in the
+/// binary at build time and cut into topics at their headings. A guide page's
+/// topics are named `guide/<name>/…`, without the number.
 ///
 /// A topic is a heading (`#`, `##` or `###`) with its text: up to the next
 /// heading of any level for the title of the file, up to the next heading of
@@ -36,9 +37,18 @@ struct DocumentationIndex {
 
     init(files: [(name: String, text: String)]) {
         for file in files {
-            let prefix = file.name.replacingOccurrences(of: ".md", with: "").lowercased()
+            let prefix = DocumentationIndex.prefix(forFile: file.name)
             topics += DocumentationIndex.split(file.text, file: file.name, prefix: prefix)
         }
+    }
+
+    /// `README.md` → `readme`; `07-mcp.md`, a page of the user guide, →
+    /// `guide/mcp`.
+    static func prefix(forFile name: String) -> String {
+        let base = name.replacingOccurrences(of: ".md", with: "").lowercased()
+        let digits = base.prefix { $0.isNumber }
+        guard !digits.isEmpty, base.dropFirst(digits.count).first == "-" else { return base }
+        return "guide/" + base.dropFirst(digits.count + 1)
     }
 
     /// The embedded copy of the documentation.
@@ -166,7 +176,7 @@ struct DocumentationIndex {
             "uri": "deckperfect://docs/index",
             "name": "index",
             "title": "Documentation index",
-            "description": "Every topic of the README and of the authoring guide",
+            "description": "Every topic of the README, the authoring guide and the user guide",
             "mimeType": "text/markdown",
         ]]
         for topic in topics {

@@ -913,13 +913,13 @@ Warnings go to `stderr` and are worth reading. The ones you will meet:
 | `images not found: …` | a path is wrong, or relative to the wrong directory |
 | `unknown document directive: «x»` | a typo in the preamble; the line was ignored |
 | `internal link with no destination` | a `[…](#x)` with no matching `<a name="x"/>` |
-| `engine not available — «…» is missing` | see «External engines» in the README |
+| `engine not available — «…» is missing` | see [Fonts and engines](docs/guide/06-fonts-and-engines.md#engines) |
 | `unknown highlight.js theme: «x»` | a typo in `code-background: box(x)` |
 
 `--strict` turns any of them into a failed render, which is what you want in a
 Makefile or in CI.
 
-An AI assistant connected to `deckperfect --mcp` (see «MCP server» in the README)
+An AI assistant connected to `deckperfect --mcp` (see [the user guide](docs/guide/07-mcp.md))
 reads the same warnings slide by slide with `inspect_slides`, checks the fit of
 each slide with `inspect_slide_layout`, and renders single slides to PNG to look
 at them — a quick loop while writing.
