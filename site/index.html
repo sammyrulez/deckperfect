@@ -28,6 +28,7 @@ code{font-family:'JetBrains Mono',ui-monospace,monospace}
 </a>
 <div style="display: flex; flex-wrap: wrap; gap: 32px; font-size: 13px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em">
 <a href="#purpose" style="text-decoration: none">Purpose</a>
+<a href="#workflow" style="text-decoration: none">Workflow</a>
 <a href="#philosophy" style="text-decoration: none">Philosophy</a>
 <a href="#features" style="text-decoration: none">Features</a>
 <a href="#architecture" style="text-decoration: none">Architecture</a>
@@ -76,6 +77,78 @@ code{font-family:'JetBrains Mono',ui-monospace,monospace}
 <div style="display: flex; flex-direction: column; gap: 6px; align-items: flex-start; text-align: left"><span style="font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 900; font-size: 76px; line-height: 0.9">194</span><span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase">Highlighted languages</span></div>
 <div style="display: flex; flex-direction: column; gap: 6px; align-items: flex-start; text-align: left"><span style="font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 900; font-size: 76px; line-height: 0.9">0</span><span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase">External dependencies</span></div>
 <div style="display: flex; flex-direction: column; gap: 6px; align-items: flex-start; text-align: left"><span style="font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 900; font-size: 76px; line-height: 0.9">43</span><span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase">Free font families</span></div>
+</div>
+</div>
+</section>
+
+<section id="workflow" style="background: #F5F2EE">
+<div style="max-width: 1360px; margin: 0 auto; padding: 112px 40px; display: flex; flex-direction: column; gap: 48px">
+<span style="font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase">[Workflow]</span>
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 24px">
+<h2 style="margin: 0; font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 900; font-size: 46px; line-height: 1.02; text-transform: uppercase; max-width: 820px">From idea to stage <span aria-hidden="true" style="display: inline-block; vertical-align: middle; width: 56px; height: 36px; border-radius: 6px; background: #218380"></span> in five steps</h2>
+<p style="margin: 0; max-width: 360px; font-size: 15px; color: #3A2E34">One Markdown file goes all the way: the same source is written, checked, rendered and presented.</p>
+</div>
+<ol style="margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px">
+
+<li style="background: #FFFFFF; border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 14px; border-top: 4px solid #d81159">
+<span style="font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 900; font-size: 48px; line-height: 1; color: #d81159">01</span>
+<h3 style="margin: 0; font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 800; font-size: 17px; text-transform: uppercase">Install</h3>
+<p style="margin: 0; font-size: 14px; color: #3A2E34">One Homebrew formula, with the JavaScript engines for formulas, code and diagrams.</p>
+<code style="margin-top: auto; display: block; background: #0F0A0D; color: #F1ECE6; border-radius: 8px; padding: 14px; font-size: 12px; line-height: 1.6; white-space: pre; overflow-x: auto">brew tap sammyrulez/tap
+brew install deckperfect</code>
+</li>
+
+<li style="background: #FFFFFF; border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 14px; border-top: 4px solid #ffbc42">
+<span style="font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 900; font-size: 48px; line-height: 1; color: #0F0A0D">02</span>
+<h3 style="margin: 0; font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 800; font-size: 17px; text-transform: uppercase">Write</h3>
+<p style="margin: 0; font-size: 14px; color: #3A2E34">One Markdown file in your editor: directives at the top, slides separated by ---, notes after ^.</p>
+<code style="margin-top: auto; display: block; background: #0F0A0D; color: #F1ECE6; border-radius: 8px; padding: 14px; font-size: 12px; line-height: 1.6; white-space: pre; overflow-x: auto"><span style="color: #73d2de">autoscale: true</span>
+
+# My talk
+---
+# Next slide
+^ A presenter note</code>
+</li>
+
+<li style="background: #FFFFFF; border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 14px; border-top: 4px solid #218380">
+<span style="font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 900; font-size: 48px; line-height: 1; color: #1d6f6c">03</span>
+<h3 style="margin: 0; font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 800; font-size: 17px; text-transform: uppercase">Choose a theme</h3>
+<p style="margin: 0; font-size: 14px; color: #3A2E34">See your own slides in every theme and variant; the one you pick is written into the file.</p>
+<code style="margin-top: auto; display: block; background: #0F0A0D; color: #F1ECE6; border-radius: 8px; padding: 14px; font-size: 12px; line-height: 1.6; white-space: pre; overflow-x: auto">deckperfect talk.md
+  --choose-theme
+<span style="color: #A89BA2">→ theme: Folio, 3</span></code>
+</li>
+
+<li style="background: #FFFFFF; border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 14px; border-top: 4px solid #8f2d56">
+<span style="font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 900; font-size: 48px; line-height: 1; color: #8f2d56">04</span>
+<h3 style="margin: 0; font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 800; font-size: 17px; text-transform: uppercase">Render and check</h3>
+<p style="margin: 0; font-size: 14px; color: #3A2E34">You get the PDF. Warnings point at overflowing slides, missing fonts or images; --strict makes them fail the render.</p>
+<code style="margin-top: auto; display: block; background: #0F0A0D; color: #F1ECE6; border-radius: 8px; padding: 14px; font-size: 12px; line-height: 1.6; white-space: pre; overflow-x: auto">deckperfect talk.md
+  --strict
+<span style="color: #A89BA2">→ talk.pdf</span></code>
+</li>
+
+<li style="background: #0F0A0D; color: #FFFFFF; border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 14px; border-top: 4px solid #73d2de">
+<span style="font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 900; font-size: 48px; line-height: 1; color: #73d2de">05</span>
+<h3 style="margin: 0; font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 800; font-size: 17px; text-transform: uppercase">Present or share</h3>
+<p style="margin: 0; font-size: 14px; color: #CFC4C9">Full screen with a presenter view on the second display, or hand out the PDF, or pack a TextBundle.</p>
+<code style="margin-top: auto; display: block; background: #2A1F24; color: #F1ECE6; border-radius: 8px; padding: 14px; font-size: 12px; line-height: 1.6; white-space: pre; overflow-x: auto">deckperfect talk.md
+  --present</code>
+</li>
+
+</ol>
+<div style="background: #0F0A0D; color: #FFFFFF; border-radius: 10px; padding: 24px 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px">
+<div style="display: flex; flex-direction: column; gap: 2px; flex: 1 1 260px">
+<span style="font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 800; font-size: 16px; text-transform: uppercase">Or let an AI assistant do the loop</span>
+<span style="font-size: 14px; color: #CFC4C9">Through the MCP server, it writes, checks and renders the same file.</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-family: 'JetBrains Mono', monospace; font-size: 13px">
+<span style="border: 1px solid #5A4A52; border-radius: 999px; padding: 8px 14px">open_document</span><span aria-hidden="true" style="color: #73d2de">→</span>
+<span style="border: 1px solid #5A4A52; border-radius: 999px; padding: 8px 14px">inspect_slides</span><span aria-hidden="true" style="color: #73d2de">→</span>
+<span style="border: 1px solid #5A4A52; border-radius: 999px; padding: 8px 14px">render_slide</span><span aria-hidden="true" style="color: #73d2de">→</span>
+<span style="border: 1px solid #5A4A52; border-radius: 999px; padding: 8px 14px">set_document_theme</span><span aria-hidden="true" style="color: #73d2de">→</span>
+<span style="border: 1px solid #d81159; background: #d81159; border-radius: 999px; padding: 8px 14px">start_presentation</span>
+</div>
 </div>
 </div>
 </section>
@@ -248,7 +321,7 @@ build-lists: true
 <span style="font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 900; font-size: 18px; text-transform: uppercase">deckperfect</span>
 <span style="color: #A89BA2">A rendering engine in Swift</span>
 </div>
-<div style="display: flex; flex-direction: column; gap: 8px; flex: 0 1 160px"><span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #A89BA2">Project</span><a href="#purpose" style="text-decoration: none">Purpose</a><a href="#philosophy" style="text-decoration: none">Philosophy</a><a href="#features" style="text-decoration: none">Features</a></div>
+<div style="display: flex; flex-direction: column; gap: 8px; flex: 0 1 160px"><span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #A89BA2">Project</span><a href="#purpose" style="text-decoration: none">Purpose</a><a href="#workflow" style="text-decoration: none">Workflow</a><a href="#philosophy" style="text-decoration: none">Philosophy</a><a href="#features" style="text-decoration: none">Features</a></div>
 <div style="display: flex; flex-direction: column; gap: 8px; flex: 0 1 160px"><span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #A89BA2">Manual</span><a href="docs.html" style="text-decoration: none">Documentation</a><a href="#install" style="text-decoration: none">Installation</a><a href="#architecture" style="text-decoration: none">Architecture</a></div>
 <div style="display: flex; flex-direction: column; gap: 8px; flex: 0 1 160px"><span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #A89BA2">Resources</span><a href="https://github.com/sammyrulez/deckperfect" style="text-decoration: none">GitHub</a><span>MIT License</span><span>macOS 13+</span></div>
 </div>
