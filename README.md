@@ -9,6 +9,8 @@ Website, with the full documentation: **[blog.r6i.it/deckperfect](http://blog.r6
 
 How to write a deck, syntax by syntax: **[AUTHORING.md](AUTHORING.md)**.
 
+How to use the tool, from the first install to CI: **[the user guide](docs/guide/README.md)**.
+
 ## Installation
 
 With Homebrew (macOS 13+, Apple silicon and Intel):
