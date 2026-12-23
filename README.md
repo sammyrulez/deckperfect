@@ -13,12 +13,13 @@ With Homebrew (macOS 13+, Apple silicon and Intel):
 
 ```bash
 brew tap sammyrulez/tap             # once
+brew trust sammyrulez/tap           # once: Homebrew loads third-party taps only once trusted
 brew install deckperfect
 deckperfect-fetch-fonts --install   # optional: the free fonts the themes ask for
 ```
 
-Without the tap, `brew install sammyrulez/tap/deckperfect` does the same in one
-command. `brew upgrade deckperfect` brings in new releases.
+Once the tap is trusted, `brew install sammyrulez/tap/deckperfect` also works
+in one command. `brew upgrade deckperfect` brings in new releases.
 
 The formula ships the JavaScript engines too: formulas, code highlighting and
 diagrams work straight away.
