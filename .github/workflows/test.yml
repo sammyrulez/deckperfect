@@ -2,6 +2,10 @@ name: Test
 
 on:
   pull_request:
+    # The website is static HTML: changing it alone does not need the Swift tests.
+    paths-ignore:
+      - "site/**"
+      - ".github/workflows/pages.yml"
 
 concurrency:
   group: test-${{ github.event.pull_request.number }}
