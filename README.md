@@ -9,6 +9,8 @@ Website, with the full documentation: **[blog.r6i.it/deckperfect](http://blog.r6
 
 How to write a deck, syntax by syntax: **[AUTHORING.md](AUTHORING.md)**.
 
+A skill that teaches Claude to write and check decks: **[SKILL.md](SKILL.md)**.
+
 ## Installation
 
 With Homebrew (macOS 13+, Apple silicon and Intel):
@@ -331,6 +333,28 @@ Details worth knowing:
   which MCP clients show in their logs.
 
 `Scripts/mcp-smoke.sh` runs an end-to-end session against the built executable.
+
+## Claude skill
+
+[`SKILL.md`](SKILL.md) is an [Agent Skill](https://docs.claude.com/en/docs/claude-code/skills)
+that teaches Claude to write decks for deckperfect: the Markdown dialect and the
+rules where it differs from CommonMark, the building blocks of a slide, the themes,
+and the loop through the [MCP server](#mcp-server) — open the deck, read the
+warnings, check that every slide fits, render the slides to look at them, let the
+user choose a theme, export the PDF. Without the server it falls back on
+`deckperfect --strict`.
+
+Install it for Claude Code, for every project or for one:
+
+```bash
+mkdir -p ~/.claude/skills/deckperfect
+cp SKILL.md ~/.claude/skills/deckperfect/SKILL.md          # personal
+# or: .claude/skills/deckperfect/SKILL.md inside a project
+```
+
+On claude.ai and in Claude Desktop, upload it under Settings → Capabilities → Skills,
+zipped in a `deckperfect/` folder. Then ask, for example: *"Write a ten-slide deck
+on our Q3 results in talk.md and check it with deckperfect"*.
 
 ## Fonts
 
