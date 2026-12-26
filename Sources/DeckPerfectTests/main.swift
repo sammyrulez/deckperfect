@@ -354,20 +354,45 @@ t.test("exists() does not pass Helvetica off as a font that is not there") {
     t.expect(resolver.isInstalled("Helvetica Neue"), "Helvetica Neue should be there")
 }
 
+t.test("the closest face: slant first, then the nearest weight") {
+    let faces: [(weight: Double, italic: Bool)] = [(0, false), (0.4, false), (0, true), (0.4, true)]
+    t.equal(FontResolver.closestFace(faces, weight: 0.4, italic: false), 1)
+    t.equal(FontResolver.closestFace(faces, weight: 0.3, italic: true), 3)
+    // A face of the wrong slant loses even when its weight is exact.
+    t.equal(FontResolver.closestFace([(0.4, true), (-0.4, false)], weight: 0.4, italic: false), 1)
+    t.equal(FontResolver.closestFace([], weight: 0, italic: false), nil)
+}
+
+t.test("a family whose best CoreText match is another family is still found") {
+    // CoreText's best match for «Anybody ExtraExpanded» is a face of «Anybody».
+    // Runs only where the font is installed (Scripts/fetch-open-fonts.sh).
+    let probe = CTFontDescriptorCreateWithAttributes(
+        [kCTFontFamilyNameAttribute: "Anybody ExtraExpanded"] as CFDictionary)
+    let installed = (CTFontDescriptorCreateMatchingFontDescriptors(probe, nil) as? [CTFontDescriptor] ?? [])
+        .contains { CTFontDescriptorCopyAttribute($0, kCTFontFamilyNameAttribute) as? String == "Anybody ExtraExpanded" }
+    guard installed else { return }
+    let resolver = FontResolver()
+    t.expect(resolver.isInstalled("Anybody ExtraExpanded"), "the installed family was taken as missing")
+    let font = resolver.font(named: "AnybodyExtraExpanded-Bold", size: 20, weight: .bold, italic: false)
+    t.equal(CTFontCopyFamilyName(font) as String, "Anybody ExtraExpanded")
+    t.expect(resolver.reportResolutions().isEmpty, "it should not have needed a substitute")
+}
+
 t.test("a missing font falls back on the catalogue and keeps its weight") {
     let resolver = FontResolver()
-    let font = resolver.font(named: "Cyrulik-SharpBold", size: 40, weight: .regular, italic: false)
+    // Trim Mono is commercial, so it is missing even where the free fonts are installed.
+    let font = resolver.font(named: "TrimMono-Bold", size: 40, weight: .regular, italic: false)
     let traits = CTFontGetSymbolicTraits(font)
     t.expect(traits.contains(.traitBold), "the bold of the PostScript name was lost")
     let resolution = resolver.reportResolutions().first
-    t.equal(resolution?.requested, "Cyrulik-SharpBold")
+    t.equal(resolution?.requested, "TrimMono-Bold")
     t.expect(resolution?.isGenericFallback == false, "it should not have ended on the system font")
 }
 
 t.test("--no-open-fonts skips the catalogue") {
     let resolver = FontResolver()
     resolver.usesOpenFontCatalog = false
-    _ = resolver.font(named: "Cyrulik-Sharp", size: 40, weight: .regular, italic: false)
+    _ = resolver.font(named: "TrimMono-Regular", size: 40, weight: .regular, italic: false)
     t.expect(resolver.reportResolutions().first?.isGenericFallback == true,
              "without the catalogue it should have used the system font")
 }

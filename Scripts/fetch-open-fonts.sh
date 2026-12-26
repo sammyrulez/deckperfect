@@ -48,13 +48,17 @@ REPO_FAMILIES=(
   "Nocturne Serif|https://github.com/warszawskie-kroje/nocturne/archive/refs/heads/master.zip"
   "Ostrich Sans|https://github.com/theleagueof/ostrich-sans/archive/refs/heads/master.zip"
   "Source Sans 3|https://github.com/adobe-fonts/source-sans/archive/refs/heads/release.zip"
+  # Source Sans was renamed «Source Sans 3» in its 3.x releases: «Source Sans Pro»
+  # is the last 2.x release.
+  "Source Sans Pro|https://github.com/adobe-fonts/source-sans/releases/download/2.045R-ro/1.095R-it/source-sans-pro-2.045R-ro-1.095R-it.zip"
   "Zodiak|https://api.fontshare.com/v2/fonts/download/zodiak"
 )
 
-# To be fetched by hand: no stable URL a script can download.
-MANUAL=(
-  "Droid Sans Mono|Apache-2.0|https://android.googlesource.com/platform/frameworks/base/+/refs/heads/master/data/fonts/DroidSansMono.ttf"
-  "Source Sans Pro|OFL-1.1|https://github.com/adobe-fonts/source-sans/releases (tag 2.x)"
+# Single font files on a Gitiles server (android.googlesource.com): "name|file url".
+# Gitiles serves no raw file, only base64 with ?format=TEXT. Pinned to a tag,
+# like the engines: a branch can move or drop the file.
+GITILES_FILES=(
+  "Droid Sans Mono|https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-15.0.0_r1/data/fonts/DroidSansMono.ttf"
 )
 
 wanted() {
@@ -71,14 +75,8 @@ if [ "$INSTALL" -eq 0 ]; then
   echo "From Google Fonts (${#GOOGLE_FAMILIES[@]}):"
   printf '  · %s\n' "${GOOGLE_FAMILIES[@]}"
   echo
-  echo "From the foundries (${#REPO_FAMILIES[@]}):"
-  for item in "${REPO_FAMILIES[@]}"; do echo "  · ${item%%|*}"; done
-  echo
-  echo "To be downloaded by hand:"
-  for item in "${MANUAL[@]}"; do
-    IFS='|' read -r name lic url <<< "$item"
-    printf '  · %-18s %-12s %s\n' "$name" "$lic" "$url"
-  done
+  echo "From the foundries ($(( ${#REPO_FAMILIES[@]} + ${#GITILES_FILES[@]} ))):"
+  for item in "${REPO_FAMILIES[@]}" "${GITILES_FILES[@]}"; do echo "  · ${item%%|*}"; done
   exit 0
 fi
 
@@ -142,8 +140,10 @@ install_from_dir() {
       *_[0-9]*pt-*|*_[0-9]*pt_*) continue ;;
     esac
     # Fontshare archives repeat the desktop fonts as web fonts: same names, skip them.
+    # Anybody keeps its superseded fonts in old/, under the plain «Anybody»
+    # family; Source Sans Pro adds variable fonts in VAR/, a family of their own.
     case "$font" in
-      */WEB/*) continue ;;
+      */WEB/*|*/old/*|*/VAR/*) continue ;;
     esac
     cp -f "$font" "$DEST/" && count=$((count + 1))
   done < <(find "$dir" \( -iname '*.ttf' -o -iname '*.otf' \) -print0)
@@ -183,6 +183,18 @@ for item in "${REPO_FAMILIES[@]}"; do
     failed+=("$family (download failed)")
   fi
 done
+for item in "${GITILES_FILES[@]}"; do
+  IFS='|' read -r family url <<< "$item"
+  wanted "$family" || continue
+  dir="$WORK/s$RANDOM"
+  mkdir -p "$dir"
+  if curl -fsSL --retry 2 "$url?format=TEXT" | base64 -D > "$dir/$(basename "$url")" 2>/dev/null \
+     && [ -s "$dir/$(basename "$url")" ]; then
+    install_from_dir "$family" "$dir"
+  else
+    failed+=("$family (download failed)")
+  fi
+done
 
 echo
 echo "$installed families installed into $DEST"
@@ -191,11 +203,5 @@ if [ ${#failed[@]} -gt 0 ]; then
   echo "Failed:"
   printf '  · %s\n' "${failed[@]}"
 fi
-echo
-echo "To be downloaded by hand:"
-for item in "${MANUAL[@]}"; do
-  IFS='|' read -r name lic url <<< "$item"
-  printf '  · %-18s %-12s %s\n' "$name" "$lic" "$url"
-done
 echo
 echo "Check with:  deckperfect --fonts"

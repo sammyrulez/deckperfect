@@ -202,7 +202,7 @@ public enum OpenFontCatalog {
               fallbacks: ["Menlo", "Courier New"]),
         .init("Droid Sans Mono", prefixes: ["DroidSansMono"], open: "Droid Sans Mono",
               origin: .upstream, license: "Apache-2.0",
-              source: "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/master/data/fonts/DroidSansMono.ttf",
+              source: "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-15.0.0_r1/data/fonts/DroidSansMono.ttf",
               fallbacks: ["Menlo", "Monaco", "Courier New"]),
         .init("Fira Code", prefixes: ["FiraCode"], open: "Fira Code",
               origin: .googleFonts, license: "OFL-1.1", source: gf + "firacode",
