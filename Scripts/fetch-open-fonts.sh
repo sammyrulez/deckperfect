@@ -30,7 +30,7 @@ while [ $# -gt 0 ]; do
   shift
 done
 
-# Families on Google Fonts: fetched from the official download endpoint.
+# Families on Google Fonts: fetched file by file from the manifest of the family.
 GOOGLE_FAMILIES=(
   "Alegreya" "Alegreya Sans" "Amatic SC" "Anonymous Pro" "Cookie" "DM Sans"
   "Fira Code" "Fira Mono" "Fira Sans" "Fraunces" "IBM Plex Mono" "IBM Plex Sans"
@@ -43,9 +43,9 @@ GOOGLE_FAMILIES=(
 
 # Families hosted by the foundry: "name|archive url".
 REPO_FAMILIES=(
-  "Anybody|https://github.com/Etcetera-Type-Co/Anybody/archive/refs/heads/main.zip"
-  "Cyrulik|https://github.com/warszawskie-kroje/cyrulik/archive/refs/heads/main.zip"
-  "Nocturne Serif|https://github.com/warszawskie-kroje/nocturne/archive/refs/heads/main.zip"
+  "Anybody|https://github.com/Etcetera-Type-Co/Anybody/archive/refs/heads/master.zip"
+  "Cyrulik|https://github.com/warszawskie-kroje/cyrulik/archive/refs/heads/master.zip"
+  "Nocturne Serif|https://github.com/warszawskie-kroje/nocturne/archive/refs/heads/master.zip"
   "Ostrich Sans|https://github.com/theleagueof/ostrich-sans/archive/refs/heads/master.zip"
   "Source Sans 3|https://github.com/adobe-fonts/source-sans/archive/refs/heads/release.zip"
   "Zodiak|https://api.fontshare.com/v2/fonts/download/zodiak"
@@ -95,11 +95,51 @@ install_from_zip() {
   if ! unzip -qq -o "$zip" -d "$dir" 2>/dev/null; then
     failed+=("$label (unreadable archive)"); return
   fi
+  install_from_dir "$label" "$dir"
+}
+
+# Google Fonts no longer serves a zip at /download?family=… (it answers with the
+# HTML of the site). /download/list returns the manifest of the family instead:
+# JSON behind a `)]}'` guard line, with a URL for every font file. plutil reads
+# it, so the script needs nothing beyond macOS.
+fetch_google_family() {
+  local family="$1" dir="$WORK/g$RANDOM" manifest="$WORK/manifest$RANDOM.json"
+  mkdir -p "$dir"
+  if ! curl -fsSL --retry 2 "https://fonts.google.com/download/list?family=${family// /%20}" \
+       | sed '1{/^)]}/d;}' > "$manifest"; then
+    failed+=("$family (download failed)"); return
+  fi
+  local n i name url
+  if ! n="$(plutil -extract manifest.fileRefs raw -expect array "$manifest" 2>/dev/null)" || [ "$n" -eq 0 ]; then
+    failed+=("$family (no font in the manifest)"); return
+  fi
+  for ((i = 0; i < n; i++)); do
+    name="$(plutil -extract "manifest.fileRefs.$i.filename" raw "$manifest")"
+    # Optical-size cuts are never installed (see install_from_dir): don't fetch them.
+    case "$(basename "$name")" in
+      *_[0-9]*pt-*|*_[0-9]*pt_*) continue ;;
+    esac
+    url="$(plutil -extract "manifest.fileRefs.$i.url" raw "$manifest")"
+    mkdir -p "$dir/$(dirname "$name")"
+    if ! curl -fsSL --retry 2 -o "$dir/$name" "$url"; then
+      failed+=("$family (download failed: $name)"); return
+    fi
+  done
+  install_from_dir "$family" "$dir"
+}
+
+install_from_dir() {
+  local label="$1" dir="$2"
   # Static files are preferred: variable ones confuse weight matching in CoreText.
   local count=0
   while IFS= read -r -d '' font; do
     case "$(basename "$font")" in
       *VariableFont*|*\[*\]*|*-Variable.*|*-VariableItalic.*) continue ;;
+      # Static cuts of an optical-size axis (Inter_18pt-Bold.ttf,
+      # Fraunces_72pt_Soft-Bold.ttf) register as families of their own,
+      # «Inter 18pt», so the family a theme names would not exist: such
+      # families get their variable fonts instead.
+      *_[0-9]*pt-*|*_[0-9]*pt_*) continue ;;
     esac
     # Fontshare archives repeat the desktop fonts as web fonts: same names, skip them.
     case "$font" in
@@ -108,8 +148,12 @@ install_from_zip() {
     cp -f "$font" "$DEST/" && count=$((count + 1))
   done < <(find "$dir" \( -iname '*.ttf' -o -iname '*.otf' \) -print0)
   if [ "$count" -eq 0 ]; then
-    # No static ones: fall back on the variable fonts.
+    # No usable static ones: fall back on the variable fonts, never on the
+    # optical-size cuts skipped above.
     while IFS= read -r -d '' font; do
+      case "$(basename "$font")" in
+        *_[0-9]*pt-*|*_[0-9]*pt_*) continue ;;
+      esac
       cp -f "$font" "$DEST/" && count=$((count + 1))
     done < <(find "$dir" \( -iname '*.ttf' -o -iname '*.otf' \) -print0)
   fi
@@ -124,13 +168,7 @@ install_from_zip() {
 echo "Google Fonts →  $DEST"
 for family in "${GOOGLE_FAMILIES[@]}"; do
   wanted "$family" || continue
-  slug="${family// /%20}"
-  zip="$WORK/${family// /_}.zip"
-  if curl -fsSL --retry 2 -o "$zip" "https://fonts.google.com/download?family=$slug"; then
-    install_from_zip "$family" "$zip"
-  else
-    failed+=("$family (download failed)")
-  fi
+  fetch_google_family "$family"
 done
 
 echo
