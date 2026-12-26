@@ -118,8 +118,8 @@ Foto da [Unsplash](https://unsplash.com), con la [Unsplash License](https://unsp
 
 [.column]
 
-Fatto con [deckperfect](http://blog.r6i.it/deckperfect/)
+Fatto con [deckperfect](https://deckperfect.r6i.it/)
 
 ```qr, [.description: Apri il sito di deckperfect]
-http://blog.r6i.it/deckperfect/
+https://deckperfect.r6i.it/
 ```
