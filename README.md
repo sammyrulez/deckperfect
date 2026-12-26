@@ -5,7 +5,7 @@ Swift: its own Markdown parser, a stylesheet cascade of contextual groups, layou
 with optical baseline→cap-height spacing, autoscale by bisection, CoreGraphics
 output.
 
-Website, with the full documentation: **[blog.r6i.it/deckperfect](http://blog.r6i.it/deckperfect/)**.
+Website, with the full documentation: **[deckperfect.r6i.it](https://deckperfect.r6i.it/)**.
 
 How to write a deck, syntax by syntax: **[AUTHORING.md](AUTHORING.md)**.
 
