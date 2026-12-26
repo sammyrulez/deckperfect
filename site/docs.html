@@ -109,6 +109,7 @@ export DECKPERFECT_ENGINES=~/deckperfect-engines</pre>
 deckperfect talk.md -o build/talk.pdf -t dark -v 2
 deckperfect talk.md --autoscale --notes
 deckperfect talk.md --present              # present on screen
+deckperfect talk.md --watch                # write the PDF again on every save
 deckperfect talk.md --textbundle talk.textbundle</pre>
 <div style="overflow-x: auto">
 <table class="t">
@@ -124,6 +125,7 @@ deckperfect talk.md --textbundle talk.textbundle</pre>
 <tr><td><code>--substitute-font &lt;from=to&gt;</code></td><td>Substitute an unavailable font (repeatable)</td></tr>
 <tr><td><code>--engines &lt;dir&gt;</code></td><td>Directory of the JavaScript engines; none turns them off</td></tr>
 <tr><td><code>--strict</code></td><td>Exit with code 1 when there are warnings</td></tr>
+<tr><td><code>--watch</code></td><td>Keep running: every save writes the PDF again; with <code>--present</code>, the screens show the new version at the same slide</td></tr>
 <tr><td><code>--present</code></td><td>Present on screen instead of writing the PDF</td></tr>
 <tr><td><code>--choose-theme</code></td><td>Choose a theme by eye and write it into the deck</td></tr>
 <tr><td><code>--textbundle &lt;out&gt;</code></td><td>Write a TextBundle instead of the PDF</td></tr>
@@ -269,6 +271,7 @@ func autoscale(area: CGRect) -&gt; CGFloat { … }
 <div style="background: #d81159; color: #FFFFFF; border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 6px"><code style="font-size: 18px; color: #FFFFFF">esc</code><span style="font-size: 13px; color: #FFE3EC">Leave the presentation</span></div>
 </div>
 <p>Only two kinds of <strong>build step</strong>: lists with <code>build-lists: true</code> and sequences of <code>[.code-highlight:]</code>. The space is reserved from the start, so nothing moves. <strong>Transitions</strong> are declared with <code>slide-transition: fade(0.5)</code>: fade, fadeThroughColor, zoom, push, reveal, doorway, cube, crossZoom, dots.</p>
+<p>With <code>--present --watch</code> every save of the Markdown reloads the deck on screen, at the same slide and with the clock still running; a deck that cannot be read leaves the previous version up.</p>
 </section>
 
 <section id="mcp" style="display: flex; flex-direction: column; gap: 18px">

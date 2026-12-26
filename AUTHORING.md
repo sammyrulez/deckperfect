@@ -597,7 +597,8 @@ instead, with a warning naming the missing file.
 **Live data.** With `--present`, a dataset that is edited or replaced on disk
 redraws the slides that read it; a removed file shows the diagnostic figure, and
 putting it back brings the chart back, without restarting. The Markdown itself is
-not reloaded.
+reloaded only with `--watch`: then every save shows the new version of the deck
+on screen, at the same slide.
 
 **Sharing.** `deckperfect talk.md --textbundle talk.textbundle` packs the deck with
 its datasets (in `assets/plot-data/`) and images (in `assets/`), rewriting their
@@ -902,6 +903,7 @@ deckperfect talk.md                 # → talk.pdf
 deckperfect talk.md --strict        # exit 1 if there is any warning
 deckperfect talk.md --debug-frames  # draws the frame of every node
 deckperfect --fonts                 # which fonts are needed and what is installed
+deckperfect talk.md --watch         # writes the PDF again on every save
 ```
 
 Warnings go to `stderr` and are worth reading. The ones you will meet:

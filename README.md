@@ -54,6 +54,8 @@ deckperfect talk.md -o build/talk.pdf -t dark -v 2
 deckperfect talk.md --autoscale --notes
 deckperfect talk.md --theme-file Mine.dstheme
 deckperfect talk.md --present              # present on screen instead of writing the PDF
+deckperfect talk.md --watch                # write the PDF again on every save
+deckperfect talk.md --present --watch      # the projector follows the saves
 deckperfect talk.md --textbundle talk.textbundle   # pack the deck with its assets
 ```
 
@@ -74,6 +76,7 @@ The input can also be a `.textbundle`: its `text.md` is rendered, with its asset
 | `--fonts` | List the font catalogue and what is installed |
 | `--debug-frames` | Draw the frames of the nodes |
 | `--strict` | Exit with code 1 when there are warnings |
+| `--watch` | Keep running and redo the work on every save ([below](#watch-mode)) |
 | `--present` | Present on screen instead of writing the PDF ([below](#projector-mode)) |
 | `--projector-display <n>` | With `--present`: the projection display, numbered from 1 as in the menu |
 | `--notes-display <n>` | With `--present`: the presenter display, with notes and clock |
@@ -109,6 +112,32 @@ one, at the top otherwise. Nothing is written if the file changed while the
 window was open (exit code 1). Beside `--choose-theme` only `--preview-slides`,
 `-a`, `--engines`, `--substitute-font` and `--no-open-fonts` are accepted. Like
 `--present`, it needs a graphical session.
+
+### Watch mode
+
+```bash
+deckperfect talk.md --watch
+deckperfect talk.md --present --watch
+```
+
+`--watch` keeps the command running and redoes its work every time the deck is
+saved, for writing with the result in view.
+
+- **On its own** it writes the PDF, then writes it again on every save of the
+  Markdown or of a dataset one of its charts reads, printing the time, the slide
+  count and the warnings of each render. A PDF viewer that reloads open files
+  (Preview, Skim) follows along. A chart added or removed by an edit is taken into
+  account at once. A render that fails is reported and the watch carries on; a
+  file removed is waited for. Stop with ⌃C. `--strict` does not apply.
+- **With `--present`** every save of the Markdown reads the deck again and the
+  projector and the presenter view show the new version at the same slide —
+  clamped to the last one if the deck got shorter — with the clock still
+  running. The new version is laid out in full before it replaces the old one,
+  so no advance has to wait. A deck that cannot be read, or that has no slides,
+  leaves the previous version on screen, with a warning on `stderr`.
+
+Editors that save atomically (a new file under the same name) are heard like
+the others, and the bursts of events of one save make a single render.
 
 ### TextBundle
 
@@ -220,7 +249,8 @@ Document, engine and layout warnings go to `stderr` before the first window open
 The datasets of the charts are watched while the deck is on screen: when one is
 edited, replaced, removed or restored, the slides that read it are redrawn (a
 removed file shows the chart's diagnostic figure until it comes back), and a line on
-`stderr` says what changed. The Markdown itself is not reloaded.
+`stderr` says what changed. The Markdown itself is reloaded only with
+[`--watch`](#watch-mode).
 There is no ⌘Q: the way out is `esc` (or ⌃C in the terminal).
 
 ### External engines

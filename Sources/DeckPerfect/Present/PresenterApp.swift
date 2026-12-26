@@ -29,6 +29,18 @@ public enum PresenterError: Error, CustomStringConvertible {
     }
 }
 
+/// `--present --watch`: the Markdown file to listen to, and how to read the
+/// deck again — parsing, theme and fonts, as on the way in.
+public struct PresenterReload {
+    public let file: URL
+    public let read: () throws -> (SlideDeck, StylesheetResolver, ImageLoader)
+
+    public init(file: URL, read: @escaping () throws -> (SlideDeck, StylesheetResolver, ImageLoader)) {
+        self.file = file
+        self.read = read
+    }
+}
+
 /// The AppKit application of the projector mode. `run` does not return until the
 /// presentation closes: it is only in here that the process turns from a
 /// terminal tool into an application with a user interface.
@@ -36,7 +48,7 @@ public enum PresenterApp {
     public static func run(deck: SlideDeck, resolver: StylesheetResolver, images: ImageLoader,
                            forceAutoscale: Bool, projectorFlag: Int?, notesFlag: Int?,
                            defaultTransition: SlideTransition = .none,
-                           control: Bool = false) throws {
+                           control: Bool = false, reload: PresenterReload? = nil) throws {
         // The screens are read once and kept: `DisplaySelection` indexes this
         // list, not `DisplayInfo.index`.
         let screens = NSScreen.screens
@@ -53,25 +65,8 @@ public enum PresenterApp {
         // making anyone wait only to open nothing.
         guard !deck.slides.isEmpty else { throw PresenterError.emptyDeck }
 
-        let rasterizer = SlideRasterizer(deck: deck, resolver: resolver,
-                                         images: images, forceAutoscale: forceAutoscale)
-        // Everything is laid out before the windows open — engines included —
-        // because during the talk no advance must ever make anyone wait.
-        var overflow: [Int: CGFloat] = [:]
-        var autoscaled: Set<Int> = []
-        for index in deck.slides.indices {
-            for step in 0..<max(deck.slides[index].buildStepCount, 1) {
-                let result = rasterizer.layout(slideIndex: index, step: step)
-                overflow[index] = max(overflow[index] ?? 0, result.overflow)
-                if result.autoscaleEnabled { autoscaled.insert(index) }
-            }
-        }
-
-        // The layout warnings are printed now, on the terminal: once the windows
-        // are open nobody would read them, and fonts and images are only known
-        // after the layout has asked for them.
-        reportWarnings(deck: deck, images: images,
-                       overflow: overflow, autoscaled: autoscaled)
+        let rasterizer = prepareRasterizer(deck: deck, resolver: resolver, images: images,
+                                           forceAutoscale: forceAutoscale)
 
         // The clock starts here: `PresentationModel` stamps the time in its
         // `init`, and building it before the layout would start it with the
@@ -82,7 +77,7 @@ public enum PresenterApp {
         let presentation = Presentation(deck: deck, model: model, rasterizer: rasterizer,
                                         sheet: sheet, selection: selection,
                                         defaultTransition: defaultTransition,
-                                        control: control)
+                                        control: control, forceAutoscale: forceAutoscale)
 
         let app = NSApplication.shared
         // Without an `.app` bundle this is what gives the executable keyboard focus.
@@ -91,7 +86,32 @@ public enum PresenterApp {
         app.activate(ignoringOtherApps: true)
         presentation.start()
         presentation.watchDatasets(baseURL: images.baseURL)
+        if let reload { presentation.watchSource(reload) }
         app.run()
+    }
+
+    /// A rasteriser with every slide and build step already laid out — engines
+    /// included — because during the talk no advance must ever make anyone
+    /// wait. The layout warnings are printed now, on the terminal: once the
+    /// windows are open nobody would read them, and fonts and images are only
+    /// known after the layout has asked for them.
+    fileprivate static func prepareRasterizer(deck: SlideDeck, resolver: StylesheetResolver,
+                                              images: ImageLoader,
+                                              forceAutoscale: Bool) -> SlideRasterizer {
+        let rasterizer = SlideRasterizer(deck: deck, resolver: resolver,
+                                         images: images, forceAutoscale: forceAutoscale)
+        var overflow: [Int: CGFloat] = [:]
+        var autoscaled: Set<Int> = []
+        for index in deck.slides.indices {
+            for step in 0..<max(deck.slides[index].buildStepCount, 1) {
+                let result = rasterizer.layout(slideIndex: index, step: step)
+                overflow[index] = max(overflow[index] ?? 0, result.overflow)
+                if result.autoscaleEnabled { autoscaled.insert(index) }
+            }
+        }
+        reportWarnings(deck: deck, images: images,
+                       overflow: overflow, autoscaled: autoscaled)
+        return rasterizer
     }
 
     /// The same warnings the PDF path collects in `RenderReport`: overflowing
@@ -144,9 +164,10 @@ public enum PresenterApp {
 /// Holds model, rasteriser and windows together: it receives the keystrokes,
 /// updates what is on screen and governs the memory the bitmaps take.
 private final class Presentation {
-    private let deck: SlideDeck
+    private var deck: SlideDeck
     private let model: PresentationModel
-    private let rasterizer: SlideRasterizer
+    private var rasterizer: SlideRasterizer
+    private let forceAutoscale: Bool
     private let sheet: Stylesheet
     private let selection: DisplaySelection
     /// The transition for the slides that declare none, from `--transition`.
@@ -167,13 +188,16 @@ private final class Presentation {
     private var keyMonitor: Any?
     /// The linked datasets of the charts, watched for as long as the talk lasts.
     private var datasetWatcher: DatasetWatcher?
+    /// `--watch`: the Markdown, read again on every save.
+    private var sourceWatcher: DeckWatcher?
     private var screensObserver: NSObjectProtocol?
     private var clockTimer: Timer?
 
     init(deck: SlideDeck, model: PresentationModel, rasterizer: SlideRasterizer,
          sheet: Stylesheet, selection: DisplaySelection,
-         defaultTransition: SlideTransition, control: Bool) {
+         defaultTransition: SlideTransition, control: Bool, forceAutoscale: Bool) {
         self.control = control
+        self.forceAutoscale = forceAutoscale
         self.deck = deck
         self.model = model
         self.rasterizer = rasterizer
@@ -232,7 +256,7 @@ private final class Presentation {
     /// edited, replaced, removed or restored, the slides that read it are laid
     /// out again — a removed file shows the diagnostic figure, a restored one
     /// brings the chart back — and the screens are refreshed. The Markdown
-    /// itself is not reloaded: what is presented is the deck as it was opened.
+    /// itself is reloaded only with `--watch` (see `watchSource`).
     func watchDatasets(baseURL: URL) {
         let slides = PlotDatasets.slidesByDataset(in: deck, baseURL: baseURL)
         guard !slides.isEmpty else { return }
@@ -254,6 +278,50 @@ private final class Presentation {
         }
         watcher.start()
         datasetWatcher = watcher
+    }
+
+    /// `--watch`: every save of the Markdown reads the deck again. The new
+    /// version is laid out in full before it replaces the old one — the same
+    /// promise as at the start, no advance waits — and the screens move to it
+    /// at the same position, without a transition. A deck that cannot be read,
+    /// or that has no slides, leaves the previous version on screen.
+    func watchSource(_ reload: PresenterReload) {
+        let watcher = DeckWatcher(files: { [reload.file] }) { [weak self] changes in
+            guard let self, changes.values.contains(where: { $0 != .removed }) else { return }
+            self.reloadDeck(reload)
+        }
+        watcher.start()
+        sourceWatcher = watcher
+        FileHandle.standardError.write(Data("watching \(reload.file.path)\n".utf8))
+    }
+
+    private func reloadDeck(_ reload: PresenterReload) {
+        func say(_ message: String) { FileHandle.standardError.write(Data((message + "\n").utf8)) }
+        let newDeck: SlideDeck, resolver: StylesheetResolver, images: ImageLoader
+        do {
+            (newDeck, resolver, images) = try reload.read()
+        } catch {
+            say("warning: cannot reload \(reload.file.lastPathComponent): \(error) — the previous version stays on screen")
+            return
+        }
+        guard !newDeck.slides.isEmpty else {
+            say("warning: \(reload.file.lastPathComponent) has no slides — the previous version stays on screen")
+            return
+        }
+        let newRasterizer = PresenterApp.prepareRasterizer(deck: newDeck, resolver: resolver, images: images,
+                                                           forceAutoscale: forceAutoscale)
+        deck = newDeck
+        rasterizer = newRasterizer
+        model.replaceDeck(newDeck)
+        // The datasets may have changed with the deck.
+        datasetWatcher?.stop()
+        datasetWatcher = nil
+        watchDatasets(baseURL: images.baseURL)
+        // Same position: nothing to animate.
+        shown = model.position
+        refresh()
+        say("reloaded \(reload.file.lastPathComponent): \(newDeck.slides.count) slides,"
+            + " showing slide \(model.position.slide + 1)")
     }
 
     // MARK: - Control channel
@@ -307,6 +375,8 @@ private final class Presentation {
     private func stop() {
         datasetWatcher?.stop()
         datasetWatcher = nil
+        sourceWatcher?.stop()
+        sourceWatcher = nil
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = nil
         if let screensObserver { NotificationCenter.default.removeObserver(screensObserver) }

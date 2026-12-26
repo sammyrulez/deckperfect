@@ -85,31 +85,59 @@ public struct DeckPerfect {
         return report
     }
 
+    /// The files `--watch` listens to: the Markdown (a `.textbundle`'s
+    /// `text.md`) and the datasets of its charts. A deck that cannot be read
+    /// right now still gives its Markdown file, so the watch carries on and
+    /// hears it being fixed.
+    public static func sourceFiles(markdownAt input: URL) -> [URL] {
+        let file = TextBundle.markdownFile(for: input)
+        let deck = (try? String(contentsOf: file, encoding: .utf8))
+            .map { DeckParser().parse($0, baseURL: file.deletingLastPathComponent()) }
+        return DeckSources.files(markdown: file, deck: deck)
+    }
+
     /// Presents the deck on screen. Does not return until the user quits with `esc`.
     /// Document and engine warnings go to `stderr` before the windows open;
     /// the layout ones are printed by `PresenterApp`.
+    ///
+    /// With `watch`, every save of the Markdown reads the deck again and the
+    /// screens show the new version, at the same position.
     public static func present(markdownAt input: URL, configuration: Configuration,
                                projectorDisplay: Int?, notesDisplay: Int?,
                                defaultTransition: SlideTransition = .none,
-                               control: Bool = false) throws {
+                               control: Bool = false, watch: Bool = false) throws {
         let p = try prepare(markdownAt: input, configuration: configuration)
         // An empty deck is refused here, before `PresenterApp` asks which
         // display to use and then opens nothing at all.
         guard !p.deck.slides.isEmpty else { throw PresenterError.emptyDeck }
 
-        // Same order as the PDF path: engines first, then the document.
-        let warnings = DeckPerfect.engineWarnings(for: p.deck)
-            + (p.deck.warnings + p.deck.presentationWarnings)
+        reportDocumentWarnings(for: p.deck)
+
+        let reload: PresenterReload? = watch ? PresenterReload(
+            file: TextBundle.markdownFile(for: input),
+            read: {
+                let again = try prepare(markdownAt: input, configuration: configuration)
+                if !again.deck.slides.isEmpty { reportDocumentWarnings(for: again.deck) }
+                return (again.deck, again.resolver, again.images)
+            }) : nil
+
+        try PresenterApp.run(deck: p.deck, resolver: p.resolver, images: p.images,
+                             forceAutoscale: configuration.forceAutoscale,
+                             projectorFlag: projectorDisplay, notesFlag: notesDisplay,
+                             defaultTransition: defaultTransition, control: control,
+                             reload: reload)
+    }
+
+    /// Engine and document warnings, on `stderr`: same order as the PDF path,
+    /// engines first, then the document.
+    private static func reportDocumentWarnings(for deck: SlideDeck) {
+        let warnings = DeckPerfect.engineWarnings(for: deck)
+            + (deck.warnings + deck.presentationWarnings)
                 .map { RenderWarning(slideIndex: nil, message: $0) }
         for warning in warnings {
             let where_ = warning.slideIndex.map { "slide \($0): " } ?? ""
             FileHandle.standardError.write(Data("warning: \(where_)\(warning.message)\n".utf8))
         }
-
-        try PresenterApp.run(deck: p.deck, resolver: p.resolver, images: p.images,
-                             forceAutoscale: configuration.forceAutoscale,
-                             projectorFlag: projectorDisplay, notesFlag: notesDisplay,
-                             defaultTransition: defaultTransition, control: control)
     }
 
     /// Reports the engines this deck would need and cannot find, and the
