@@ -127,18 +127,36 @@ public final class FontResolver {
     }
 
     /// Looks for the right member of a family given weight and italic.
-    private func matchFamily(_ family: String, size: CGFloat,
+    private func matchFamily(_ familyName: String, size: CGFloat,
                              weight: FontWeight, italic: Bool) -> CTFont? {
         var traits: [CFString: Any] = [kCTFontWeightTrait: weight.ctWeight]
         if italic { traits[kCTFontSlantTrait] = 0.2 }
         let attributes: [CFString: Any] = [
-            kCTFontFamilyNameAttribute: family,
+            kCTFontFamilyNameAttribute: familyName,
             kCTFontTraitsAttribute: traits,
         ]
         let descriptor = CTFontDescriptorCreateWithAttributes(attributes as CFDictionary)
         let mandatory = Set([kCTFontFamilyNameAttribute, kCTFontTraitsAttribute]) as CFSet
-        guard let matched = CTFontDescriptorCreateMatchingFontDescriptor(descriptor, mandatory) else {
+        guard var matched = CTFontDescriptorCreateMatchingFontDescriptor(descriptor, mandatory) else {
             return nil
+        }
+        // The best match may come from another family (see `faces(named:)`):
+        // then choose among the faces of the requested one.
+        let family = { (d: CTFontDescriptor) in
+            (CTFontDescriptorCopyAttribute(d, kCTFontFamilyNameAttribute) as? String).map(Self.normalized)
+        }
+        if family(matched) != Self.normalized(familyName) {
+            let candidates = faces(named: familyName, attribute: kCTFontFamilyNameAttribute)
+            let traits = candidates.map { d -> (weight: Double, italic: Bool) in
+                let t = CTFontDescriptorCopyAttribute(d, kCTFontTraitsAttribute) as? [CFString: Any] ?? [:]
+                let w = (t[kCTFontWeightTrait] as? NSNumber)?.doubleValue ?? 0
+                let s = (t[kCTFontSymbolicTrait] as? NSNumber)?.uint32Value ?? 0
+                return (w, s & CTFontSymbolicTraits.traitItalic.rawValue != 0)
+            }
+            guard let best = Self.closestFace(traits, weight: Double(weight.ctWeight), italic: italic) else {
+                return nil
+            }
+            matched = candidates[best]
         }
         let font = CTFontCreateWithFontDescriptor(matched, size, nil)
         // Trait matching is approximate: when the italic is missing, force it.
@@ -175,13 +193,40 @@ public final class FontResolver {
     }
 
     private func matches(_ name: String, attribute: CFString) -> Bool {
+        !faces(named: name, attribute: attribute).isEmpty
+    }
+
+    /// Every installed face whose `attribute` really is `name`.
+    ///
+    /// Not the single best match: CoreText's best match for a family can belong
+    /// to another one. Asked for «Anybody ExtraExpanded», it answers with a face
+    /// of «Anybody», the typographic family both share, although the
+    /// ExtraExpanded faces are installed. All the matches are read, and only
+    /// those carrying exactly the requested name are kept.
+    private func faces(named name: String, attribute: CFString) -> [CTFontDescriptor] {
         let descriptor = CTFontDescriptorCreateWithAttributes([attribute: name] as CFDictionary)
         let mandatory = Set([attribute]) as CFSet
-        guard let matched = CTFontDescriptorCreateMatchingFontDescriptor(descriptor, mandatory),
-              let found = CTFontDescriptorCopyAttribute(matched, attribute) as? String
-        else { return false }
-        let normalized = { (s: String) in s.lowercased().filter { $0.isLetter || $0.isNumber } }
-        return normalized(found) == normalized(name)
+        let all = CTFontDescriptorCreateMatchingFontDescriptors(descriptor, mandatory) as? [CTFontDescriptor] ?? []
+        let wanted = Self.normalized(name)
+        return all.filter {
+            (CTFontDescriptorCopyAttribute($0, attribute) as? String).map(Self.normalized) == wanted
+        }
+    }
+
+    static func normalized(_ name: String) -> String {
+        name.lowercased().filter { $0.isLetter || $0.isNumber }
+    }
+
+    /// The index of the face closest to the wanted weight and slant: italic
+    /// first (a face of the wrong slant loses to any of the right one), then
+    /// the nearest weight. `nil` for an empty list.
+    public static func closestFace(_ faces: [(weight: Double, italic: Bool)],
+                                   weight: Double, italic: Bool) -> Int? {
+        faces.indices.min { a, b in
+            let ka = (faces[a].italic != italic ? 1 : 0, abs(faces[a].weight - weight))
+            let kb = (faces[b].italic != italic ? 1 : 0, abs(faces[b].weight - weight))
+            return ka < kb
+        }
     }
 
     public func reportMissing() -> [String] { missingFonts.sorted() }
