@@ -9,16 +9,16 @@
 <meta property="og:description" content="The complete manual for deckperfect: installation, command line, Markdown syntax, directives, themes, projector mode, MCP server, fonts and layout.">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="deckperfect">
-<meta property="og:url" content="https://blog.r6i.it/deckperfect/docs.html">
-<meta property="og:image" content="https://blog.r6i.it/deckperfect/og.png">
+<meta property="og:url" content="https://deckperfect.r6i.it/docs.html">
+<meta property="og:image" content="https://deckperfect.r6i.it/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="deckperfect — Beyond slides. Into text. Markdown to a typographically exact PDF.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Documentation — deckperfect">
 <meta name="twitter:description" content="The complete manual for deckperfect: installation, command line, Markdown syntax, directives, themes, projector mode, MCP server, fonts and layout.">
-<meta name="twitter:image" content="https://blog.r6i.it/deckperfect/og.png">
-<link rel="canonical" href="https://blog.r6i.it/deckperfect/docs.html">
+<meta name="twitter:image" content="https://deckperfect.r6i.it/og.png">
+<link rel="canonical" href="https://deckperfect.r6i.it/docs.html">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,600;125,800;125,900&amp;family=Onest:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
@@ -51,7 +51,7 @@ code,pre{font-family:'JetBrains Mono',ui-monospace,monospace}
 </a>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 28px; font-size: 13px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em">
 <a href="index.html" style="text-decoration: none; color: #FFFFFF">Home</a>
-<a href="https://github.com/sammyrulez/deckperfect" style="text-decoration: none; color: #0F0A0D; background: #FFFFFF; padding: 12px 22px; border-radius: 999px; font-weight: 600">GitHub</a>
+<a href="https://github.com/sammyrulez/deckperfect" style="text-decoration: none; color: #0F0A0D; background: #FFFFFF; padding: 12px 22px; border-radius: 999px; font-weight: 600; display: inline-flex; align-items: center; gap: 10px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 16 16" fill="currentColor" style="flex: none"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a>
 </div>
 </nav>
 <div style="max-width: 1360px; margin: 0 auto; padding: 56px 40px 8px; display: flex; flex-wrap: wrap; gap: 32px; justify-content: space-between; align-items: flex-end">
@@ -91,8 +91,10 @@ code,pre{font-family:'JetBrains Mono',ui-monospace,monospace}
 <h2>Installation</h2>
 <p>With Homebrew, on macOS 13+ (Apple silicon and Intel). The formula ships the JavaScript engines too: formulas, code highlighting and diagrams work straight away.</p>
 <pre>brew tap sammyrulez/tap             # once
+brew trust sammyrulez/tap           # once: Homebrew loads third-party taps only once trusted
 brew install deckperfect
 deckperfect-fetch-fonts --install   # optional: the free fonts the themes ask for</pre>
+<p>Once the tap is trusted, <code>brew install sammyrulez/tap/deckperfect</code> also works in one command. <code>brew upgrade deckperfect</code> brings in new releases.</p>
 <h3>From source</h3>
 <p>Requires the Swift toolchain (the Command Line Tools are enough). No external dependency: the render never opens the network. The JavaScript bundles are not in the repository and are downloaded once:</p>
 <pre>swift build -c release
@@ -108,31 +110,41 @@ export DECKPERFECT_ENGINES=~/deckperfect-engines</pre>
 <pre>deckperfect talk.md                        # → talk.pdf
 deckperfect talk.md -o build/talk.pdf -t dark -v 2
 deckperfect talk.md --autoscale --notes
+deckperfect talk.md --theme-file Mine.dstheme
 deckperfect talk.md --present              # present on screen
 deckperfect talk.md --watch                # write the PDF again on every save
 deckperfect talk.md --textbundle talk.textbundle</pre>
+<p>The input can also be a <code>.textbundle</code>: its <code>text.md</code> is rendered, with its assets.</p>
 <div style="overflow-x: auto">
 <table class="t">
 <thead><tr><th scope="col" style="width: 38%">Option</th><th scope="col" style="width: 62%">Effect</th></tr></thead>
 <tbody>
 <tr><td><code>-o, --output &lt;file&gt;</code></td><td>Destination PDF (default: the input with a .pdf extension)</td></tr>
-<tr><td><code>-t, --theme &lt;name&gt;</code></td><td>Bundled theme: plain, dark, ink, zodiak, folio, signal, rally</td></tr>
+<tr><td><code>-t, --theme &lt;name&gt;</code></td><td>Bundled theme: plain, dark, ink, zodiak, folio, signal, rally (case does not matter; an unknown name is an error)</td></tr>
 <tr><td><code>--theme-file &lt;file&gt;</code></td><td>External theme in the JSON theme format (.dstheme)</td></tr>
 <tr><td><code>-v, --variant &lt;n&gt;</code></td><td>Colour variant, 1-based</td></tr>
 <tr><td><code>-a, --aspect &lt;16:9|4:3&gt;</code></td><td>Force the aspect ratio</td></tr>
 <tr><td><code>--notes</code></td><td>A presenter notes page after every slide</td></tr>
 <tr><td><code>--autoscale</code></td><td>Turn autoscale on for every slide</td></tr>
 <tr><td><code>--substitute-font &lt;from=to&gt;</code></td><td>Substitute an unavailable font (repeatable)</td></tr>
+<tr><td><code>--no-open-fonts</code></td><td>Turn off the catalogue of free substitutes</td></tr>
 <tr><td><code>--engines &lt;dir&gt;</code></td><td>Directory of the JavaScript engines; none turns them off</td></tr>
+<tr><td><code>--fonts</code></td><td>List the font catalogue and what is installed</td></tr>
+<tr><td><code>--debug-frames</code></td><td>Draw the frames of the nodes</td></tr>
 <tr><td><code>--strict</code></td><td>Exit with code 1 when there are warnings</td></tr>
 <tr><td><code>--watch</code></td><td>Keep running: every save writes the PDF again; with <code>--present</code>, the screens show the new version at the same slide</td></tr>
-<tr><td><code>--present</code></td><td>Present on screen instead of writing the PDF</td></tr>
-<tr><td><code>--choose-theme</code></td><td>Choose a theme by eye and write it into the deck</td></tr>
+<tr><td><code>--present</code></td><td>Present on screen instead of writing the PDF (<a href="#present">projector mode</a>)</td></tr>
+<tr><td><code>--projector-display &lt;n&gt;</code></td><td>With --present: the projection display, numbered from 1 as in the menu</td></tr>
+<tr><td><code>--notes-display &lt;n&gt;</code></td><td>With --present: the presenter display, with notes and clock</td></tr>
+<tr><td><code>--transition &lt;name&gt;</code></td><td>With --present: the transition for the slides that declare none</td></tr>
 <tr><td><code>--textbundle &lt;out&gt;</code></td><td>Write a TextBundle instead of the PDF</td></tr>
+<tr><td><code>--choose-theme</code></td><td>Choose a theme by eye and write it into the deck</td></tr>
+<tr><td><code>--preview-slides &lt;n,n,n&gt;</code></td><td>With --choose-theme: the slides to preview</td></tr>
 <tr><td><code>--mcp</code></td><td>Run as an MCP server on stdin/stdout</td></tr>
 </tbody>
 </table>
 </div>
+<p>Warnings (overflowing content, missing fonts, images not found, engines absent, charts that cannot be drawn) go to <code>stderr</code>; <code>DECKPERFECT_DEBUG=1</code> adds the layout trace.</p>
 </section>
 
 <section id="shape" style="display: flex; flex-direction: column; gap: 18px">
@@ -263,14 +275,16 @@ func autoscale(area: CGRect) -&gt; CGFloat { … }
 <section id="present" style="display: flex; flex-direction: column; gap: 18px">
 <span class="lbl">[11]</span>
 <h2>Projector mode</h2>
-<p><code>--present</code> opens the deck on screen with the same layout and drawing code as the PDF. With one display only the projection opens; with two or more the other shows the <strong>presenter view</strong>: current and next slide, a clock and the notes.</p>
+<p><code>--present</code> opens the deck on screen with the same layout and drawing code as the PDF. With one display only the projection opens; with two or more the other shows the <strong>presenter view</strong>: current and next slide, a clock and the notes. The displays are picked with <code>--projector-display</code> and <code>--notes-display</code> or, without them, from a menu on the terminal. It needs a graphical session: not over <code>ssh</code>.</p>
+<pre>deckperfect talk.md --present --projector-display 2 --notes-display 1
+deckperfect talk.md --present --transition fade(0.4)</pre>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px">
 <div style="background: #0F0A0D; color: #FFFFFF; border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 6px"><code style="font-size: 18px; color: #73d2de">→ space</code><span style="font-size: 13px; color: #CFC4C9">Next step or slide</span></div>
 <div style="background: #0F0A0D; color: #FFFFFF; border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 6px"><code style="font-size: 18px; color: #73d2de">←</code><span style="font-size: 13px; color: #CFC4C9">Back, symmetrically</span></div>
 <div style="background: #0F0A0D; color: #FFFFFF; border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 6px"><code style="font-size: 18px; color: #73d2de">b</code><span style="font-size: 13px; color: #CFC4C9">Black screen</span></div>
 <div style="background: #d81159; color: #FFFFFF; border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 6px"><code style="font-size: 18px; color: #FFFFFF">esc</code><span style="font-size: 13px; color: #FFE3EC">Leave the presentation</span></div>
 </div>
-<p>Only two kinds of <strong>build step</strong>: lists with <code>build-lists: true</code> and sequences of <code>[.code-highlight:]</code>. The space is reserved from the start, so nothing moves. <strong>Transitions</strong> are declared with <code>slide-transition: fade(0.5)</code>: fade, fadeThroughColor, zoom, push, reveal, doorway, cube, crossZoom, dots.</p>
+<p>Only two kinds of <strong>build step</strong>: lists with <code>build-lists: true</code> and sequences of <code>[.code-highlight:]</code>. The space is reserved from the start, so nothing moves. <strong>Transitions</strong> are declared with <code>slide-transition: fade(0.5)</code>: fade, fadeThroughColor, zoom, push, reveal, doorway, cube, crossZoom, dots; <code>--transition</code> gives one to the slides that declare none. Going back plays the transition in reverse. The datasets of the charts are watched while the deck is on screen: an edited file redraws the slides that read it.</p>
 <p>With <code>--present --watch</code> every save of the Markdown reloads the deck on screen, at the same slide and with the clock still running; a deck that cannot be read leaves the previous version up.</p>
 </section>
 
@@ -415,7 +429,7 @@ func autoscale(area: CGRect) -&gt; CGFloat { … }
 <section id="fonts" style="display: flex; flex-direction: column; gap: 18px">
 <span class="lbl">[13]</span>
 <h2>Fonts</h2>
-<p>Theme files can call for 45 font families; 43 are free (OFL-1.1, Apache-2.0, ITF-FFL-1.0). A catalogue maps every PostScript name onto the matching free family, with a chain of macOS fallbacks. Resolution order: <code>--substitute-font</code> → exact name → free family → system fallbacks.</p>
+<p>Theme files can call for 45 font families; 43 are free (OFL-1.1, Apache-2.0, ITF-FFL-1.0). A catalogue maps every PostScript name onto the matching free family, with a chain of macOS fallbacks. Resolution order: <code>--substitute-font</code> → exact name → free family → system fallbacks → system font. Only Trim Mono and Trim Poster carry a commercial licence; the CLI does no networking, the script is run by hand.</p>
 <pre>deckperfect --fonts                     # what is needed, what is there
 Scripts/fetch-open-fonts.sh --install   # installs into ~/Library/Fonts</pre>
 </section>

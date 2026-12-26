@@ -4,21 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>deckperfect — Markdown to a typographically exact PDF</title>
-<meta name="description" content="deckperfect renders a Markdown presentation as a PDF with an engine written from scratch in Swift: its own parser, a style cascade, optical spacing, autoscale and CoreGraphics output.">
+<meta name="description" content="deckperfect is a free, open-source (MIT) tool that renders a Markdown presentation as a PDF with an engine written from scratch in Swift: its own parser, a style cascade, optical spacing, autoscale and CoreGraphics output.">
 <meta property="og:title" content="deckperfect — Markdown to a typographically exact PDF">
-<meta property="og:description" content="deckperfect renders a Markdown presentation as a PDF with an engine written from scratch in Swift: its own parser, a style cascade, optical spacing, autoscale and CoreGraphics output.">
+<meta property="og:description" content="deckperfect is a free, open-source (MIT) tool that renders a Markdown presentation as a PDF with an engine written from scratch in Swift: its own parser, a style cascade, optical spacing, autoscale and CoreGraphics output.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="deckperfect">
-<meta property="og:url" content="https://blog.r6i.it/deckperfect/">
-<meta property="og:image" content="https://blog.r6i.it/deckperfect/og.png">
+<meta property="og:url" content="https://deckperfect.r6i.it/">
+<meta property="og:image" content="https://deckperfect.r6i.it/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="deckperfect — Beyond slides. Into text. Markdown to a typographically exact PDF.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="deckperfect — Markdown to a typographically exact PDF">
-<meta name="twitter:description" content="deckperfect renders a Markdown presentation as a PDF with an engine written from scratch in Swift: its own parser, a style cascade, optical spacing, autoscale and CoreGraphics output.">
-<meta name="twitter:image" content="https://blog.r6i.it/deckperfect/og.png">
-<link rel="canonical" href="https://blog.r6i.it/deckperfect/">
+<meta name="twitter:description" content="deckperfect is a free, open-source (MIT) tool that renders a Markdown presentation as a PDF with an engine written from scratch in Swift: its own parser, a style cascade, optical spacing, autoscale and CoreGraphics output.">
+<meta name="twitter:image" content="https://deckperfect.r6i.it/og.png">
+<link rel="canonical" href="https://deckperfect.r6i.it/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,600;125,800;125,900&amp;family=Onest:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
@@ -38,18 +38,20 @@ code{font-family:'JetBrains Mono',ui-monospace,monospace}
 <span aria-hidden="true" style="width: 18px; height: 18px; background: #d81159; clip-path: polygon(0 0, 100% 0, 100% 35%, 45% 35%, 45% 100%, 0 100%)"></span>
 <span style="font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 900; font-size: 18px; text-transform: uppercase; letter-spacing: 0.01em">deckperfect</span>
 </a>
-<div style="display: flex; flex-wrap: wrap; gap: 32px; font-size: 13px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 32px; font-size: 13px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em">
 <a href="#purpose" style="text-decoration: none">Purpose</a>
 <a href="#workflow" style="text-decoration: none">Workflow</a>
 <a href="#philosophy" style="text-decoration: none">Philosophy</a>
 <a href="#features" style="text-decoration: none">Features</a>
 <a href="#architecture" style="text-decoration: none">Architecture</a>
 <a href="docs.html" style="text-decoration: none">Docs</a>
+<a href="https://github.com/sammyrulez/deckperfect" style="text-decoration: none; color: #0F0A0D; background: #FFFFFF; padding: 10px 18px; border-radius: 999px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" style="flex: none"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a>
 </div>
 </nav>
 
 <div style="max-width: 1360px; margin: 0 auto; padding: 56px 40px 24px; display: flex; flex-wrap: wrap; gap: 40px; align-items: center">
 <div style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 20px; position: relative; z-index: 1">
+<a href="https://github.com/sammyrulez/deckperfect" style="align-self: flex-start; border: 1px solid #5A4A52; border-radius: 999px; padding: 6px 14px; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #73d2de; text-decoration: none">Free &amp; open source · MIT licence</a>
 <h1 style="margin: 0; font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 900; font-size: 44px; line-height: 0.98; text-transform: uppercase">Beyond slides.<br>Into text.</h1>
 <p style="margin: 0; font-size: 12px; line-height: 1.5; text-transform: uppercase; letter-spacing: 0.06em; color: #CFC4C9; max-width: 240px">A rendering engine for people who write their talks in Markdown and want them perfect.</p>
 </div>
@@ -70,7 +72,10 @@ code{font-family:'JetBrains Mono',ui-monospace,monospace}
 </div>
 <div style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 24px; position: relative; z-index: 1">
 <p style="margin: 0; font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 800; font-size: 18px; line-height: 1.15; text-transform: uppercase">Write in Markdown, version with git, present a typographically exact PDF.</p>
-<a href="#install" style="align-self: flex-start; background: #FFFFFF; color: #0F0A0D; text-decoration: none; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; padding: 14px 26px; border-radius: 999px">Install now</a>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<a href="#install" style="color: #0F0A0D; background: #FFFFFF; text-decoration: none; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; padding: 14px 26px; border-radius: 999px">Install now</a>
+<a href="https://github.com/sammyrulez/deckperfect" style="color: #FFFFFF; text-decoration: none; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; padding: 13px 24px; border-radius: 999px; border: 1px solid #FFFFFF; display: inline-flex; align-items: center; gap: 10px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" style="flex: none"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>View the source</a>
+</div>
 </div>
 </div>
 
@@ -321,8 +326,11 @@ build-lists: true
 </div>
 <div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 28px">
 <h2 style="margin: 0; font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 900; font-size: 46px; line-height: 1.02; text-transform: uppercase">Write your next talk <span aria-hidden="true" style="display: inline-block; vertical-align: middle; width: 56px; height: 36px; border-radius: 6px; background: #0F0A0D"></span> in Markdown.</h2>
-<p style="margin: 0; font-size: 16px; color: #FFE3EC; max-width: 460px">macOS 13+, Apple silicon and Intel. The Homebrew formula ships the JavaScript engines for formulas, code and diagrams.</p>
-<a href="docs.html" style="align-self: flex-start; background: #FFFFFF; color: #0F0A0D; text-decoration: none; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; padding: 14px 26px; border-radius: 999px">Open the docs</a>
+<p style="margin: 0; font-size: 16px; color: #FFE3EC; max-width: 460px">Free and open source under the MIT licence: read the code, open an issue, send a pull request. macOS 13+, Apple silicon and Intel. The Homebrew formula ships the JavaScript engines for formulas, code and diagrams.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<a href="docs.html" style="color: #0F0A0D; background: #FFFFFF; text-decoration: none; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; padding: 14px 26px; border-radius: 999px">Open the docs</a>
+<a href="https://github.com/sammyrulez/deckperfect" style="color: #FFFFFF; text-decoration: none; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; padding: 13px 24px; border-radius: 999px; border: 1px solid #FFFFFF; display: inline-flex; align-items: center; gap: 10px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" style="flex: none"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>Star on GitHub</a>
+</div>
 </div>
 </div>
 </section>
@@ -331,11 +339,11 @@ build-lists: true
 <div style="max-width: 1360px; margin: 0 auto; padding: 64px 40px 32px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 40px; font-size: 14px">
 <div style="display: flex; flex-direction: column; gap: 8px; flex: 1 1 240px">
 <span style="font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 900; font-size: 18px; text-transform: uppercase">deckperfect</span>
-<span style="color: #A89BA2">A rendering engine in Swift</span>
+<span style="color: #A89BA2">An open-source rendering engine in Swift</span>
 </div>
 <div style="display: flex; flex-direction: column; gap: 8px; flex: 0 1 160px"><span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #A89BA2">Project</span><a href="#purpose" style="text-decoration: none">Purpose</a><a href="#workflow" style="text-decoration: none">Workflow</a><a href="#philosophy" style="text-decoration: none">Philosophy</a><a href="#features" style="text-decoration: none">Features</a></div>
 <div style="display: flex; flex-direction: column; gap: 8px; flex: 0 1 160px"><span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #A89BA2">Manual</span><a href="docs.html" style="text-decoration: none">Documentation</a><a href="#install" style="text-decoration: none">Installation</a><a href="#architecture" style="text-decoration: none">Architecture</a></div>
-<div style="display: flex; flex-direction: column; gap: 8px; flex: 0 1 160px"><span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #A89BA2">Resources</span><a href="https://github.com/sammyrulez/deckperfect" style="text-decoration: none">GitHub</a><span>MIT License</span><span>macOS 13+</span></div>
+<div style="display: flex; flex-direction: column; gap: 8px; flex: 0 1 160px"><span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #A89BA2">Resources</span><a href="https://github.com/sammyrulez/deckperfect" style="text-decoration: none">GitHub</a><a href="https://github.com/sammyrulez/deckperfect/blob/main/LICENSE" style="text-decoration: none">MIT License</a><span>macOS 13+</span></div>
 </div>
 <p aria-hidden="true" style="margin: 0; padding: 0 16px; font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 900; font-size: clamp(40px, 9.4vw, 140px); line-height: 0.82; text-transform: uppercase; white-space: nowrap; text-align: center; color: #FFFFFF; transform: translateY(5%)">deckperfect</p>
 </footer>
