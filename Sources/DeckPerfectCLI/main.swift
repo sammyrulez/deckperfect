@@ -24,6 +24,10 @@ func usage() -> String {
                                 fonts go straight to the system one
           --debug-frames        Draw the frames of the nodes (layout diagnostics)
           --strict              Exit with code 1 when there are warnings
+          --watch               Keep running: every save of the Markdown (or of a chart's
+                                dataset) writes the PDF again; with --present, the screens
+                                show the new version at the same slide. Stop with ctrl-C
+                                (esc with --present)
           --present             Present on screen instead of writing the PDF
                                 (-o, --strict, --notes and --debug-frames
                                 do not apply)
@@ -52,6 +56,8 @@ func usage() -> String {
       deckperfect talk.md -o build/talk.pdf -t dark -v 2 --autoscale
       deckperfect talk.md --theme-file ~/Themes/Mine.dstheme --substitute-font "Inter-Bold=Helvetica Neue Bold"
       deckperfect talk.md --present
+      deckperfect talk.md --watch
+      deckperfect talk.md --present --watch
       deckperfect talk.md --textbundle share/talk.textbundle
       deckperfect talk.md --present --projector-display 2 --notes-display 1
       deckperfect talk.md --choose-theme
@@ -70,6 +76,8 @@ struct PresentOptions {
     /// `--present-control`: the channel the MCP server drives a projector with.
     /// Internal, not in the help: a person has the keyboard.
     var control: Bool
+    /// `--watch`: the deck is read again on every save.
+    var watch: Bool
     var ignored: [String]
 }
 
@@ -80,7 +88,7 @@ struct CLIError: Error, CustomStringConvertible {
 func parseArguments(_ arguments: [String]) throws -> (input: URL, output: URL,
                                                       config: DeckPerfect.Configuration,
                                                       strict: Bool, present: PresentOptions?,
-                                                      textBundle: URL?) {
+                                                      textBundle: URL?, watch: Bool) {
     var positional: [String] = []
     var output: URL?
     var config = DeckPerfect.Configuration()
@@ -91,6 +99,7 @@ func parseArguments(_ arguments: [String]) throws -> (input: URL, output: URL,
     var notesDisplay: Int?
     var defaultTransition = SlideTransition.none
     var textBundle: URL?
+    var watch = false
 
     var index = 0
     func next(_ flag: String) throws -> String {
@@ -168,6 +177,8 @@ func parseArguments(_ arguments: [String]) throws -> (input: URL, output: URL,
             defaultTransition = parsed.transition
         case "--strict":
             strict = true
+        case "--watch":
+            watch = true
         case "--textbundle":
             textBundle = URL(fileURLWithPath: (try next(argument) as NSString).expandingTildeInPath)
         case "--substitute-font":
@@ -199,6 +210,9 @@ func parseArguments(_ arguments: [String]) throws -> (input: URL, output: URL,
         if present {
             throw CLIError(description: "--textbundle and --present cannot be used together")
         }
+        if watch {
+            throw CLIError(description: "--textbundle and --watch cannot be used together")
+        }
         guard textBundle.pathExtension.lowercased() == "textbundle" else {
             throw CLIError(description: "--textbundle wants a path ending in .textbundle, got '\(textBundle.path)'")
         }
@@ -214,12 +228,16 @@ func parseArguments(_ arguments: [String]) throws -> (input: URL, output: URL,
         presentOptions = PresentOptions(projectorDisplay: projectorDisplay,
                                         notesDisplay: notesDisplay,
                                         defaultTransition: defaultTransition,
-                                        control: presentControl, ignored: ignored)
+                                        control: presentControl, watch: watch, ignored: ignored)
     } else if projectorDisplay != nil || notesDisplay != nil || defaultTransition.kind != .none {
         FileHandle.standardError.write(Data(("warning: --projector-display, --notes-display and"
             + " --transition only apply with --present: ignored\n").utf8))
     }
-    return (input, destination, config, strict, presentOptions, textBundle)
+    if watch, strict, presentOptions == nil {
+        FileHandle.standardError.write(Data(("warning: --strict does not apply to --watch: the"
+            + " warnings of every render are printed, and the watch carries on\n").utf8))
+    }
+    return (input, destination, config, strict, presentOptions, textBundle, watch)
 }
 
 // MARK: - Running
@@ -345,49 +363,11 @@ func runThemePicker(_ arguments: [String]) -> Never {
     }
 }
 
-let arguments = Array(CommandLine.arguments.dropFirst())
-if arguments.contains("--mcp") {
-    runMCPServer(arguments)
-}
-if arguments.contains("--choose-theme") {
-    runThemePicker(arguments)
-}
-if arguments.contains("--fonts") {
-    printFontCatalog()
-    exit(0)
-}
-if arguments.isEmpty {
-    print(usage())
-    exit(1)
-}
-
-do {
-    let (input, output, config, strict, present, textBundle) = try parseArguments(arguments)
-    if let textBundle {
-        let conversion = try TextBundle.write(markdownAt: input, to: textBundle)
-        print("\(conversion.datasetCount) datasets, \(conversion.imageCount) images → \(textBundle.path)")
-        for warning in conversion.warnings {
-            FileHandle.standardError.write(Data("warning: \(warning)\n".utf8))
-        }
-        exit(strict && !conversion.warnings.isEmpty ? 1 : 0)
-    }
-    if let present {
-        for option in present.ignored {
-            FileHandle.standardError.write(Data(
-                "warning: \(option) does not apply to --present: ignored\n".utf8))
-        }
-        try DeckPerfect.present(markdownAt: input, configuration: config,
-                               projectorDisplay: present.projectorDisplay,
-                               notesDisplay: present.notesDisplay,
-                               defaultTransition: present.defaultTransition,
-                               control: present.control)
-        exit(0)
-    }
-    try FileManager.default.createDirectory(at: output.deletingLastPathComponent(),
-                                            withIntermediateDirectories: true)
-    let report = try DeckPerfect.render(markdownAt: input, to: output, configuration: config)
-
-    print("\(report.slidesRendered) slides → \(output.path)")
+/// Prints the result of a render: the summary on stdout, the warnings on
+/// stderr. Returns how many warnings there were, for `--strict`.
+@discardableResult
+func printReport(_ report: RenderReport, output: URL, prefix: String = "") -> Int {
+    print("\(prefix)\(report.slidesRendered) slides → \(output.path)")
 
     var issues = 0
     for warning in report.warnings {
@@ -419,6 +399,94 @@ do {
             "warning: unsupported resources: \(report.unsupportedResources.joined(separator: ", "))\n".utf8))
         issues += 1
     }
+    return issues
+}
+
+/// `--watch` without `--present`: writes the PDF, then again on every save of
+/// the Markdown or of a chart's dataset, until ctrl-C. A render that fails —
+/// a theme file gone, a path that cannot be written — is reported and the
+/// watch carries on: the next save may fix it.
+func watchAndRender(input: URL, output: URL, config: DeckPerfect.Configuration) -> Never {
+    // A process that keeps running prints as it goes, even into a pipe or a file.
+    setvbuf(stdout, nil, _IOLBF, 0)
+    let clock = DateFormatter()
+    clock.dateFormat = "HH:mm:ss"
+    func renderOnce() {
+        do {
+            try FileManager.default.createDirectory(at: output.deletingLastPathComponent(),
+                                                    withIntermediateDirectories: true)
+            let report = try DeckPerfect.render(markdownAt: input, to: output, configuration: config)
+            printReport(report, output: output, prefix: "[\(clock.string(from: Date()))] ")
+        } catch {
+            FileHandle.standardError.write(Data(
+                "[\(clock.string(from: Date()))] error: \(error) — still watching\n".utf8))
+        }
+    }
+    renderOnce()
+    let watcher = DeckWatcher(files: { DeckPerfect.sourceFiles(markdownAt: input) }) { changes in
+        // Removed and not back yet: there is nothing to render. The return is
+        // a change of its own.
+        guard changes.values.contains(where: { $0 != .removed }) else {
+            for file in changes.keys {
+                FileHandle.standardError.write(Data("removed: \(file.path) — waiting for it\n".utf8))
+            }
+            return
+        }
+        renderOnce()
+    }
+    watcher.start()
+    let names = watcher.watched.map(\.lastPathComponent).joined(separator: ", ")
+    FileHandle.standardError.write(Data("watching \(names) — ctrl-C to stop\n".utf8))
+    // The watcher's timers and the file-system sources run on the main run loop.
+    withExtendedLifetime(watcher) { RunLoop.main.run() }
+    exit(0)
+}
+
+let arguments = Array(CommandLine.arguments.dropFirst())
+if arguments.contains("--mcp") {
+    runMCPServer(arguments)
+}
+if arguments.contains("--choose-theme") {
+    runThemePicker(arguments)
+}
+if arguments.contains("--fonts") {
+    printFontCatalog()
+    exit(0)
+}
+if arguments.isEmpty {
+    print(usage())
+    exit(1)
+}
+
+do {
+    let (input, output, config, strict, present, textBundle, watch) = try parseArguments(arguments)
+    if let textBundle {
+        let conversion = try TextBundle.write(markdownAt: input, to: textBundle)
+        print("\(conversion.datasetCount) datasets, \(conversion.imageCount) images → \(textBundle.path)")
+        for warning in conversion.warnings {
+            FileHandle.standardError.write(Data("warning: \(warning)\n".utf8))
+        }
+        exit(strict && !conversion.warnings.isEmpty ? 1 : 0)
+    }
+    if let present {
+        for option in present.ignored {
+            FileHandle.standardError.write(Data(
+                "warning: \(option) does not apply to --present: ignored\n".utf8))
+        }
+        try DeckPerfect.present(markdownAt: input, configuration: config,
+                               projectorDisplay: present.projectorDisplay,
+                               notesDisplay: present.notesDisplay,
+                               defaultTransition: present.defaultTransition,
+                               control: present.control, watch: present.watch)
+        exit(0)
+    }
+    if watch {
+        watchAndRender(input: input, output: output, config: config)
+    }
+    try FileManager.default.createDirectory(at: output.deletingLastPathComponent(),
+                                            withIntermediateDirectories: true)
+    let report = try DeckPerfect.render(markdownAt: input, to: output, configuration: config)
+    let issues = printReport(report, output: output)
     exit(strict && issues > 0 ? 1 : 0)
 } catch let error as CLIError {
     FileHandle.standardError.write(Data("error: \(error.description)\n".utf8))

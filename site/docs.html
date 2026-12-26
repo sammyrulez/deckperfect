@@ -112,6 +112,7 @@ deckperfect talk.md -o build/talk.pdf -t dark -v 2
 deckperfect talk.md --autoscale --notes
 deckperfect talk.md --theme-file Mine.dstheme
 deckperfect talk.md --present              # present on screen
+deckperfect talk.md --watch                # write the PDF again on every save
 deckperfect talk.md --textbundle talk.textbundle</pre>
 <p>The input can also be a <code>.textbundle</code>: its <code>text.md</code> is rendered, with its assets.</p>
 <div style="overflow-x: auto">
@@ -131,6 +132,7 @@ deckperfect talk.md --textbundle talk.textbundle</pre>
 <tr><td><code>--fonts</code></td><td>List the font catalogue and what is installed</td></tr>
 <tr><td><code>--debug-frames</code></td><td>Draw the frames of the nodes</td></tr>
 <tr><td><code>--strict</code></td><td>Exit with code 1 when there are warnings</td></tr>
+<tr><td><code>--watch</code></td><td>Keep running: every save writes the PDF again; with <code>--present</code>, the screens show the new version at the same slide</td></tr>
 <tr><td><code>--present</code></td><td>Present on screen instead of writing the PDF (<a href="#present">projector mode</a>)</td></tr>
 <tr><td><code>--projector-display &lt;n&gt;</code></td><td>With --present: the projection display, numbered from 1 as in the menu</td></tr>
 <tr><td><code>--notes-display &lt;n&gt;</code></td><td>With --present: the presenter display, with notes and clock</td></tr>
@@ -283,6 +285,7 @@ deckperfect talk.md --present --transition fade(0.4)</pre>
 <div style="background: #d81159; color: #FFFFFF; border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 6px"><code style="font-size: 18px; color: #FFFFFF">esc</code><span style="font-size: 13px; color: #FFE3EC">Leave the presentation</span></div>
 </div>
 <p>Only two kinds of <strong>build step</strong>: lists with <code>build-lists: true</code> and sequences of <code>[.code-highlight:]</code>. The space is reserved from the start, so nothing moves. <strong>Transitions</strong> are declared with <code>slide-transition: fade(0.5)</code>: fade, fadeThroughColor, zoom, push, reveal, doorway, cube, crossZoom, dots; <code>--transition</code> gives one to the slides that declare none. Going back plays the transition in reverse. The datasets of the charts are watched while the deck is on screen: an edited file redraws the slides that read it.</p>
+<p>With <code>--present --watch</code> every save of the Markdown reloads the deck on screen, at the same slide and with the clock still running; a deck that cannot be read leaves the previous version up.</p>
 </section>
 
 <section id="mcp" style="display: flex; flex-direction: column; gap: 18px">

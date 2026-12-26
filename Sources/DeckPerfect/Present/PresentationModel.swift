@@ -18,7 +18,7 @@ public struct PresentationPosition: Equatable {
 
 /// The navigation state of the presentation, with nothing graphical in it.
 public final class PresentationModel {
-    private let deck: SlideDeck
+    private var deck: SlideDeck
     private let start = Date()
 
     public private(set) var position = PresentationPosition(slide: 0, step: 0)
@@ -29,6 +29,18 @@ public final class PresentationModel {
     public init?(deck: SlideDeck) {
         guard !deck.slides.isEmpty else { return nil }
         self.deck = deck
+    }
+
+    /// `--watch`: the deck was edited and read again. The clock and the
+    /// blackout carry on; the position stays where it was, clamped to the new
+    /// deck — a slide that is gone moves the presentation to the last one.
+    /// Returns `false`, changing nothing, when the new deck has no slides.
+    @discardableResult
+    public func replaceDeck(_ newDeck: SlideDeck) -> Bool {
+        guard !newDeck.slides.isEmpty else { return false }
+        deck = newDeck
+        position = PresentationNavigation.clamp(position, in: newDeck)
+        return true
     }
 
     /// Time since the model was created; it never resets.

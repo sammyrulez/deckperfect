@@ -1464,6 +1464,102 @@ t.test("a slide without notes has an empty note list") {
     t.isTrue(model.presenterNotes.isEmpty, "no notes")
 }
 
+t.section("Watch")
+
+t.test("a reloaded deck keeps the position, the clock and the blackout") {
+    guard let model = PresentationModel(deck: parse("# One\n\n---\n\n# Two\n\n---\n\n# Three")) else {
+        return t.fail("no model")
+    }
+    model.go(to: PresentationPosition(slide: 1, step: 0))
+    _ = model.handle(.black)
+    let before = model.elapsed
+    t.isTrue(model.replaceDeck(parse("# One\n\n---\n\n# Two, edited\n\n---\n\n# Three\n\n---\n\n# Four")),
+             "a deck with slides is accepted")
+    t.equal(model.position, PresentationPosition(slide: 1, step: 0))
+    t.isTrue(model.isBlacked, "the blackout stays")
+    t.isTrue(model.elapsed >= before, "the clock does not restart")
+    t.isTrue(model.nextSlideIndex == 2, "the navigation follows the new deck")
+}
+
+t.test("a reloaded deck that is shorter moves the position to its last slide") {
+    guard let model = PresentationModel(deck: parse("# One\n\n---\n\n# Two\n\n---\n\n# Three")) else {
+        return t.fail("no model")
+    }
+    model.go(to: PresentationPosition(slide: 2, step: 0))
+    model.replaceDeck(parse("# One\n\n---\n\n# Two"))
+    t.equal(model.position, PresentationPosition(slide: 1, step: 0))
+}
+
+t.test("a reloaded deck with no slides is refused and changes nothing") {
+    guard let model = PresentationModel(deck: parse("# One\n\n---\n\n# Two")) else { return t.fail("no model") }
+    model.go(to: PresentationPosition(slide: 1, step: 0))
+    t.isFalse(model.replaceDeck(parse("")), "an empty deck is refused")
+    t.equal(model.position, PresentationPosition(slide: 1, step: 0))
+    t.isTrue(model.nextSlideIndex == nil, "still the old deck")
+}
+
+t.test("the sources of a deck: the Markdown first, then the datasets of its charts") {
+    let base = URL(fileURLWithPath: "/decks")
+    let markdown = base.appendingPathComponent("talk.md")
+    let deck = DeckParser().parse("# One\n\n---\n\n```plot\n{\"dataFile\": \"sales.csv\", \"marks\": []}\n```",
+                                  baseURL: base)
+    let files = DeckSources.files(markdown: markdown, deck: deck)
+    t.equal(files.map(\.lastPathComponent), ["talk.md", "sales.csv"])
+    t.equal(DeckSources.files(markdown: markdown, deck: nil).map(\.lastPathComponent), ["talk.md"])
+}
+
+t.test("the deck watcher calls back on a change and follows a growing list of files") {
+    let md = URL(fileURLWithPath: "/decks/talk.md")
+    let csv = URL(fileURLWithPath: "/decks/sales.csv")
+    var disk: [URL: DatasetSignature] = [md: DatasetSignature(exists: true, size: 10)]
+    var list = [md]
+    var queued: [() -> Void] = []
+    var calls: [[URL: DatasetChange]] = []
+    let watcher = DeckWatcher(files: { list }, state: { disk[$0] ?? .missing },
+                              schedule: { _, work in queued.append(work) }) { calls.append($0) }
+    watcher.start()
+    defer { watcher.stop() }
+    func settle() { while !queued.isEmpty { queued.removeFirst()() } }
+
+    // The Markdown is saved and now reads a dataset.
+    disk[md] = DatasetSignature(exists: true, size: 20)
+    disk[csv] = DatasetSignature(exists: true, size: 5)
+    list = [md, csv]
+    watcher.poke(); settle()
+    t.equal(calls.count, 1)
+    t.equal(calls.first?[md], .modified)
+    t.equal(watcher.watched, [md, csv], "the new dataset is watched")
+
+    // Only the dataset changes.
+    disk[csv] = DatasetSignature(exists: true, size: 6)
+    watcher.poke(); settle()
+    t.equal(calls.count, 2)
+    t.equal(calls.last?[csv], .modified)
+
+    // Nothing changes: no call.
+    watcher.poke(); settle()
+    t.equal(calls.count, 2)
+}
+
+t.test("the deck watcher hears a real atomic save of the Markdown") {
+    let directory = FileManager.default.temporaryDirectory
+        .appendingPathComponent("deckperfect-watch-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let md = directory.appendingPathComponent("talk.md")
+    try "# One\n".write(to: md, atomically: false, encoding: .utf8)
+    var heard = 0
+    let watcher = DeckWatcher(files: { [md] }, debounce: 0.05) { _ in heard += 1 }
+    watcher.start()
+    defer { watcher.stop() }
+    try "# One\n\n---\n\n# Two\n".write(to: md, atomically: true, encoding: .utf8)
+    let deadline = Date().addingTimeInterval(5)
+    while heard == 0, Date() < deadline {
+        RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.02))
+    }
+    t.equal(heard, 1)
+}
+
 t.section("Choosing the displays")
 
 let builtIn = DisplayInfo(index: 0, name: "Built-in", pixelSize: CGSize(width: 2560, height: 1600), isMain: true)
