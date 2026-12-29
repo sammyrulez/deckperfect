@@ -25,6 +25,8 @@ public struct PlacedImage {
 public struct SlideLayoutResult {
     public var size: CGSize
     public var backgroundColor: ColorValue
+    /// The theme's gradient, drawn over the colour; `nil` when the slide sets its own colour.
+    public var backgroundGradient: BackgroundGradient?
     public var backgroundImages: [PlacedImage] = []
     public var content: [PlacedNode] = []
     public var chrome: [PlacedNode] = []
@@ -82,6 +84,20 @@ public struct SlideLayout {
                 "slide \(slide.index) insets=\(sheet.contentInsets) layout=\(sheet.layoutIdentifier) groups=\(slide.groups.count)\n".utf8))
         }
         result.backgroundImages = backgroundPlacements(in: size)
+        // The theme's own background — gradient and picture — gives way to a
+        // slide that sets its colour or its pictures.
+        if slide.options.backgroundColor == nil {
+            result.backgroundGradient = sheet.backgroundGradient
+            if slide.backgroundImages.isEmpty, let url = sheet.backgroundImage {
+                let ref = ImageRef(url: url.path, alt: "")
+                if let image = images.image(for: ref) {
+                    result.backgroundImages.insert(
+                        PlacedImage(image: image, rect: CGRect(origin: .zero, size: size), filter: nil,
+                                    modifiers: ref.modifiers, opacity: nil, cornerRadius: 0,
+                                    placeholder: sheet.backgroundColor), at: 0)
+                }
+            }
+        }
         let chrome = chromeNodes(in: size)
         result.chrome = chrome.placed
 

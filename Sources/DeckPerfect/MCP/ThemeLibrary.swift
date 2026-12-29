@@ -70,7 +70,7 @@ public final class ThemeLibrary {
                 guard let source = try? String(contentsOf: url, encoding: .utf8) else {
                     throw ThemeLoaderError.unreadable(url)
                 }
-                let document = try ThemeLoader().load(source)
+                let document = try ThemeLoader().load(source, baseURL: directory)
                 // A library theme cannot shadow a bundled one: the bundled
                 // identifiers are what a deck written for any machine refers to.
                 guard !builtInIDs.contains(document.identifier.lowercased()) else {
@@ -163,7 +163,7 @@ public final class ThemeLibrary {
         let text = value.pretty + "\n"
         let document: ThemeDocument
         do {
-            document = try ThemeLoader().load(text)
+            document = try ThemeLoader().load(text, baseURL: directory)
         } catch {
             throw ToolError("INVALID_THEME", "the result would not load: \(error)")
         }
@@ -232,6 +232,13 @@ public final class ThemeLibrary {
             result = try PowerPointThemeImporter().importTheme(from: url, name: trimmed, identifier: identifier)
         } catch {
             throw ToolError("IMPORT_FAILED", "\(error)")
+        }
+        try ensureDirectory()
+        for (relative, data) in result.assets {
+            let file = directory.appendingPathComponent(relative)
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(),
+                                                    withIntermediateDirectories: true)
+            try data.write(to: file, options: .atomic)
         }
         let entry = try write(try JSON.parse(result.source),
                               to: directory.appendingPathComponent(identifier + ".dstheme"))

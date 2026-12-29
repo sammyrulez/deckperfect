@@ -126,8 +126,8 @@ Reads a PowerPoint presentation or template (`.pptx`, `.potx`) and writes a them
 in the JSON theme format with its look: the colour scheme, the heading and body
 fonts, the title and body sizes of the slide master (the list style of its title
 and body placeholders wins over the master's text styles, as in PowerPoint), bold,
-alignment, capitals and line spacing of the title, the master's background colour,
-and the content margins of the title and body placeholders. Sizes are scaled from
+alignment, capitals and line spacing of the title, the master's background — a
+colour, a gradient or a picture — and the content margins of the title and body placeholders. Sizes are scaled from
 the PowerPoint slide to deckperfect's reference size (1280 pt wide for 16:9, 1024
 for 4:3); the other roles keep the proportions of `plain`, on which the theme is
 built.
@@ -137,11 +137,36 @@ or `light` when the master is dark — on the most saturated of `dk1`/`dk2`; and
 `accent`, on `accent1`. Accents too faint on a background are pushed towards the
 text colour until they read.
 
-What a theme cannot hold is reported on `stderr` and left out: a picture or
-pattern background (put it in the deck with `background-image`), the master's
-pictures and logos, gradients (the first colour is used), and fonts that are not
-installed (the usual [font substitution](#fonts) applies). The MCP tool
-`import_pptx_theme` does the same into the theme library.
+A **gradient** background becomes the `master` variant's `backgroundGradient`
+(a radial one is drawn as linear, top to bottom). A **picture** background is
+written beside the theme, in a folder named after it — `Company.dstheme` gets
+`Company/background.png` — and the theme refers to it with a path relative to its
+own folder; the picture is recoloured as PowerPoint shows it (`duotone`,
+transparency over the background colour). Move the theme together with its folder.
+
+What a theme cannot hold is reported on `stderr` and left out: the master's
+pictures and logos, patterns (their background colour is used), pictures in a
+format deckperfect cannot draw (EMF, WMF), and fonts that are not installed (the
+usual [font substitution](#fonts) applies). The MCP tool `import_pptx_theme` does
+the same into the theme library, with the pictures in the library folder.
+
+#### Theme backgrounds
+
+Any theme can give a variant a gradient or a picture, beside its
+`backgroundColor`, in the variant's `base`:
+
+```json
+"backgroundGradient": { "colors": ["#0E2841", "#156082"], "locations": [0, 1], "angle": 90 },
+"backgroundImage": "Company/background.png"
+```
+
+The angle is in degrees, clockwise from left → right (90 runs top → bottom);
+`locations` are optional. The picture fills the slide (aspect fill), is never
+filtered, and a relative path is resolved against the folder of the theme file.
+Drawing order: colour, gradient, picture. A slide with its own picture or its own
+`background-color` replaces the theme's background; `backgroundColor` stays what
+text legibility and the image filters are judged against, so set it to the
+picture's dominant colour.
 
 ### Watch mode
 

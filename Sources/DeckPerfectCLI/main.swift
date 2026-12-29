@@ -316,7 +316,18 @@ func runPowerPointImport(_ arguments: [String]) -> Never {
     guard FileManager.default.fileExists(atPath: input.path) else { fail("file not found: \(input.path)") }
     let destination = output ?? input.deletingPathExtension().appendingPathExtension("dstheme")
     do {
-        let result = try PowerPointThemeImporter().importTheme(from: input, name: name)
+        // The pictures go in a folder named after the theme file, beside it:
+        // `Company.dstheme` refers to `Company/background.png`.
+        let folder = destination.deletingPathExtension().lastPathComponent
+        let result = try PowerPointThemeImporter().importTheme(from: input, name: name, assetFolder: folder)
+        let base = destination.deletingLastPathComponent()
+        for (relative, data) in result.assets {
+            let file = base.appendingPathComponent(relative)
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(),
+                                                    withIntermediateDirectories: true)
+            try data.write(to: file, options: .atomic)
+            print("  picture → \(file.path)")
+        }
         try result.source.write(to: destination, atomically: true, encoding: .utf8)
         print("«\(result.document.name)» → \(destination.path)")
         for line in result.summary { print("  \(line)") }

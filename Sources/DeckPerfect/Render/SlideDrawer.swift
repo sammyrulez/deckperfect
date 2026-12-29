@@ -16,6 +16,9 @@ public struct SlideDrawer {
     public func draw(_ result: SlideLayoutResult, in ctx: CGContext, canvasSize: CGSize) {
         ctx.setFillColor(result.backgroundColor.cgColor)
         ctx.fill(CGRect(origin: .zero, size: canvasSize))
+        if let gradient = result.backgroundGradient {
+            SlideDrawer.fill(gradient, in: ctx, size: canvasSize)
+        }
 
         for placed in result.backgroundImages {
             drawBackground(placed, in: ctx, canvasHeight: canvasSize.height)
@@ -28,6 +31,25 @@ public struct SlideDrawer {
         for item in result.chrome {
             item.node.draw(in: ctx, topLeft: item.origin, canvasHeight: canvasSize.height)
         }
+    }
+
+    /// A linear gradient over the whole canvas. The angle is clockwise from
+    /// left → right in slide coordinates (y down); CoreGraphics has y up.
+    public static func fill(_ gradient: BackgroundGradient, in ctx: CGContext, size: CGSize) {
+        let colors = gradient.colors.map(\.cgColor) as CFArray
+        guard let cgGradient = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: colors,
+                                          locations: gradient.locations) else { return }
+        let radians = gradient.angle * .pi / 180
+        let direction = CGVector(dx: cos(radians), dy: -sin(radians))
+        let length = abs(size.width * cos(radians)) + abs(size.height * sin(radians))
+        let center = CGPoint(x: size.width / 2, y: size.height / 2)
+        let start = CGPoint(x: center.x - direction.dx * length / 2, y: center.y - direction.dy * length / 2)
+        let end = CGPoint(x: center.x + direction.dx * length / 2, y: center.y + direction.dy * length / 2)
+        ctx.saveGState()
+        ctx.clip(to: CGRect(origin: .zero, size: size))
+        ctx.drawLinearGradient(cgGradient, start: start, end: end,
+                               options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+        ctx.restoreGState()
     }
 
     private func drawBackground(_ placed: PlacedImage, in ctx: CGContext,

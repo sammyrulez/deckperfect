@@ -1,4 +1,6 @@
 import Foundation
+import CoreGraphics
+import ImageIO
 import DeckPerfect
 
 /// The parts of a minimal PowerPoint file, written the way PowerPoint writes
@@ -8,6 +10,9 @@ struct PowerPointFixture {
     /// `bgPr` content of the master background; `nil` for none.
     var background: String? = #"<a:solidFill><a:schemeClr val="bg2"/></a:solidFill>"#
     var masterPicture = false
+    /// Binary parts (pictures), by archive path; the master's `rId9` points at
+    /// `ppt/media/image1.png`.
+    var media: [String: Data] = [:]
     var bodyPlaceholderSize: Int? = 2400
 
     var parts: [String: String] {
@@ -35,6 +40,7 @@ struct PowerPointFixture {
                 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
                 <Relationship Id="rId1" Type="\(rel)/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>
                 <Relationship Id="rId2" Type="\(rel)/theme" Target="../theme/theme1.xml"/>
+                <Relationship Id="rId9" Type="\(rel)/image" Target="../media/image1.png"/>
                 </Relationships>
                 """,
             "ppt/slideMasters/slideMaster1.xml": """
@@ -89,11 +95,12 @@ struct PowerPointFixture {
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("deckperfect-pptx-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }
-        for (path, text) in parts {
+        let files = parts.mapValues { Data($0.utf8) }.merging(media) { text, _ in text }
+        for (path, data) in files {
             let file = folder.appendingPathComponent(path)
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(),
                                                     withIntermediateDirectories: true)
-            try text.write(to: file, atomically: true, encoding: .utf8)
+            try data.write(to: file)
         }
         try? FileManager.default.removeItem(at: url)
         let zip = Process()
@@ -174,15 +181,48 @@ func runPowerPointImportTests(_ t: TestRunner) {
         }
     }
 
-    t.test("a picture background and a logo are reported, not carried over") {
+    t.test("a missing background picture and a logo are reported") {
         var fixture = PowerPointFixture()
         fixture.background = #"<a:blipFill><a:blip r:embed="rId9"/></a:blipFill>"#
         fixture.masterPicture = true
         let url = try fixture.write(to: folder.appendingPathComponent("pictures.pptx"))
         let result = try PowerPointThemeImporter().importTheme(from: url, name: "Pictures")
-        t.isTrue(result.warnings.contains { $0.contains("background is a picture") }, "\(result.warnings)")
+        t.isTrue(result.warnings.contains { $0.contains("could not be found") }, "\(result.warnings)")
         t.isTrue(result.warnings.contains { $0.contains("1 picture(s)") }, "\(result.warnings)")
+        t.isTrue(result.assets.isEmpty)
         t.equal(result.document.variants[0].backgroundColor.hexString.uppercased(), "#FFFFFF", "falls back on bg1")
+    }
+
+    t.test("a gradient background becomes the master variant's backgroundGradient") {
+        var fixture = PowerPointFixture()
+        fixture.background = #"<a:gradFill><a:gsLst><a:gs pos="100000"><a:srgbClr val="000080"/></a:gs>"#
+            + #"<a:gs pos="0"><a:srgbClr val="FFFFFF"/></a:gs></a:gsLst><a:lin ang="5400000"/></a:gradFill>"#
+        let url = try fixture.write(to: folder.appendingPathComponent("gradient.pptx"))
+        let result = try PowerPointThemeImporter().importTheme(from: url, name: "Gradient")
+        let gradient = result.document.variants[0].backgroundGradient
+        t.equal(gradient?.colors.map { $0.hexString.uppercased() }, ["#FFFFFF", "#000080"], "sorted by position")
+        t.equal(gradient?.locations, [0, 1])
+        t.equal(gradient?.angle, 90)
+        t.equal(result.document.variants[0].backgroundColor.hexString.uppercased(), "#8080C0", "the average")
+        t.isTrue(result.document.variants[1].backgroundGradient == nil, "only the master variant")
+        t.isTrue(result.warnings.isEmpty, "\(result.warnings)")
+    }
+
+    t.test("a background picture is extracted and recoloured with its duotone") {
+        var fixture = PowerPointFixture()
+        fixture.background = #"<a:blipFill><a:blip r:embed="rId9"><a:duotone><a:srgbClr val="000080"/>"#
+            + #"<a:srgbClr val="80C0FF"/></a:duotone></a:blip><a:stretch/></a:blipFill>"#
+        fixture.media["ppt/media/image1.png"] = grayRamp()
+        let url = try fixture.write(to: folder.appendingPathComponent("picture.pptx"))
+        let result = try PowerPointThemeImporter().importTheme(from: url, name: "Picture", assetFolder: "Picture")
+        t.equal(Array(result.assets.keys), ["Picture/background.png"])
+        t.isTrue(result.source.contains(#""backgroundImage" : "Picture/background.png""#)
+                 || result.source.contains(#""backgroundImage": "Picture/background.png""#), "relative path in the JSON")
+        // The ramp's black end becomes the first duotone colour, its white end the second.
+        let image = result.assets.values.first.flatMap { CGImageSourceCreateWithData($0 as CFData, nil) }
+            .flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
+        t.equal(image.flatMap { pixel($0, x: 0) }?.hexString.uppercased(), "#000080")
+        t.equal(image.flatMap { pixel($0, x: $0.width - 1) }?.hexString.uppercased(), "#80C0FF")
     }
 
     t.test("the theme renders a slide") {
@@ -199,6 +239,69 @@ func runPowerPointImportTests(_ t: TestRunner) {
         }
     }
 
+    t.test("a theme's background picture is relative to the theme file and gives way to the slide's") {
+        let themeFolder = folder.appendingPathComponent("themes-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: themeFolder.appendingPathComponent("Brand"),
+                                                withIntermediateDirectories: true)
+        try grayRamp().write(to: themeFolder.appendingPathComponent("Brand/background.png"))
+        var json = try JSON.parse(BuiltInThemes.source(named: "plain")!)
+        var variants = json["variants"]!.arrayValue!
+        var first = variants[0]
+        var base = first["base"]!
+        base.set("backgroundImage", "Brand/background.png")
+        base.set("backgroundGradient", ["colors": ["#FF0000", "#0000FF"], "angle": 0])
+        first.set("base", base)
+        variants[0] = first
+        json.set("variants", .array(variants))
+        let themeFile = themeFolder.appendingPathComponent("Brand.dstheme")
+        try json.pretty.write(to: themeFile, atomically: true, encoding: .utf8)
+        let theme = try ThemeLoader().load(contentsOf: themeFile)
+        t.equal(theme.variants[0].backgroundImage?.standardizedFileURL.path,
+                themeFolder.appendingPathComponent("Brand/background.png").standardizedFileURL.path)
+
+        func layout(_ source: String) -> SlideLayoutResult {
+            let deck = DeckParser().parse(source, baseURL: folder)
+            let sheet = StylesheetResolver(theme: theme)
+                .stylesheet(for: deck.slides[0].attributes(deck: deck.options, hasFooter: false))
+            return SlideLayout(slide: deck.slides[0], sheet: sheet, deck: deck.options,
+                               images: ImageLoader(baseURL: folder), totalSlides: 1).layout()
+        }
+        let plainSlide = layout("# Title")
+        t.equal(plainSlide.backgroundImages.count, 1, "the theme's picture")
+        t.isTrue(plainSlide.backgroundImages.first?.filter == nil, "never filtered: it is the template's own")
+        t.isTrue(plainSlide.backgroundGradient != nil)
+        t.equal(layout("[.background-color: #222222]\n\n# Title").backgroundImages.count, 0, "a slide colour wins")
+        t.isTrue(layout("[.background-color: #222222]\n\n# Title").backgroundGradient == nil)
+        let photo = folder.appendingPathComponent("photo.png")
+        try grayRamp().write(to: photo)
+        t.equal(layout("![](photo.png)\n\n# Title").backgroundImages.count, 1, "the slide's picture replaces it")
+    }
+
+    t.test("the gradient is drawn across the slide at its angle") {
+        var json = try JSON.parse(BuiltInThemes.source(named: "plain")!)
+        var variant = json["variants"]!.arrayValue![0]
+        var base = variant["base"]!
+        base.set("backgroundGradient", ["colors": ["#FF0000", "#0000FF"], "angle": 0])
+        variant.set("base", base)
+        json.set("variants", [variant])
+        let theme = try ThemeLoader().load(json.pretty)
+        let deck = DeckParser().parse("# Title", baseURL: folder)
+        let sheet = StylesheetResolver(theme: theme)
+            .stylesheet(for: deck.slides[0].attributes(deck: deck.options, hasFooter: false))
+        let result = SlideLayout(slide: deck.slides[0], sheet: sheet, deck: deck.options,
+                                 images: ImageLoader(baseURL: folder), totalSlides: 1).layout()
+        let size = result.size
+        let context = CGContext(data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8,
+                                bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        SlideDrawer(images: ImageLoader(baseURL: folder), debugFrames: false)
+            .draw(result, in: context, canvasSize: size)
+        let image = context.makeImage()!
+        let left = pixel(image, x: 1, y: image.height - 4), right = pixel(image, x: image.width - 2, y: image.height - 4)
+        t.isTrue((left?.red ?? 0) > 0.9 && (left?.blue ?? 1) < 0.1, "red on the left: \(String(describing: left))")
+        t.isTrue((right?.blue ?? 0) > 0.9 && (right?.red ?? 1) < 0.1, "blue on the right: \(String(describing: right))")
+    }
+
     t.test("a file that is not a presentation is an error") {
         let url = folder.appendingPathComponent("empty.pptx")
         try "not a zip".write(to: url, atomically: true, encoding: .utf8)
@@ -209,4 +312,38 @@ func runPowerPointImportTests(_ t: TestRunner) {
             t.isTrue(error.description.contains("not a ZIP"), error.description)
         }
     }
+}
+
+/// A 16 × 4 PNG going from black (left) to white (right).
+func grayRamp() -> Data {
+    let width = 16, height = 4
+    var pixels = [UInt8](repeating: 255, count: width * height * 4)
+    for y in 0..<height {
+        for x in 0..<width {
+            let value = UInt8(x * 255 / (width - 1))
+            let index = (y * width + x) * 4
+            pixels[index] = value; pixels[index + 1] = value; pixels[index + 2] = value
+        }
+    }
+    let context = CGContext(data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                            space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    let data = NSMutableData()
+    let destination = CGImageDestinationCreateWithData(data, "public.png" as CFString, 1, nil)!
+    CGImageDestinationAddImage(destination, context.makeImage()!, nil)
+    CGImageDestinationFinalize(destination)
+    return data as Data
+}
+
+/// The colour of one pixel (row counted from the top; the middle row by default).
+func pixel(_ image: CGImage, x: Int, y: Int? = nil) -> ColorValue? {
+    let row = y ?? image.height / 2
+    var rgba = [UInt8](repeating: 0, count: 4)
+    guard let context = CGContext(data: &rgba, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+    context.interpolationQuality = .none
+    context.draw(image, in: CGRect(x: -CGFloat(x), y: -CGFloat(image.height - 1 - row), width: CGFloat(image.width),
+                                   height: CGFloat(image.height)))
+    return ColorValue(red: CGFloat(rgba[0]) / 255, green: CGFloat(rgba[1]) / 255, blue: CGFloat(rgba[2]) / 255)
 }

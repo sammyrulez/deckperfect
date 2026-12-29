@@ -113,11 +113,42 @@ public struct PartialEdgeInsets {
     }
 }
 
+/// A linear gradient over the whole slide: `"backgroundGradient": { "colors":
+/// ["#…", "#…"], "locations": [0, 1], "angle": 90 }`. The angle is in degrees,
+/// clockwise from left → right (90 runs top → bottom), as in PowerPoint.
+public struct BackgroundGradient: Equatable {
+    public var colors: [ColorValue]
+    /// 0…1, one per colour; evenly spread when absent or mismatched.
+    public var locations: [CGFloat]
+    public var angle: CGFloat
+
+    public init(colors: [ColorValue], locations: [CGFloat] = [], angle: CGFloat = 90) {
+        self.colors = colors
+        self.locations = locations.count == colors.count ? locations
+            : colors.indices.map { colors.count > 1 ? CGFloat($0) / CGFloat(colors.count - 1) : 0 }
+        self.angle = angle
+    }
+
+    /// The colour of the middle of the gradient: what text legibility is judged against.
+    public var averageColor: ColorValue {
+        guard let first = colors.first else { return .white }
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0
+        for color in colors { red += color.red; green += color.green; blue += color.blue }
+        let n = CGFloat(colors.count)
+        return colors.count == 1 ? first : ColorValue(red: red / n, green: green / n, blue: blue / n)
+    }
+}
+
 /// A colour scheme of the theme.
 public struct ThemeVariant {
     public var name: String
     public var swatchColor: ColorValue?
     public var backgroundColor: ColorValue
+    /// Drawn over `backgroundColor`, under any picture.
+    public var backgroundGradient: BackgroundGradient?
+    /// A picture filling every slide (aspect fill), resolved against the
+    /// theme file's folder: `"backgroundImage": "Company/background.png"`.
+    public var backgroundImage: URL?
     public var codeColors: [ColorValue] = []
     public var roleColors: [String: ColorValue] = [:]      // `paragraph`, `header1`, `link`, …
     public var overrideColors: [String: ColorValue] = [:]  // `header.strong`, `header.emphasis`
