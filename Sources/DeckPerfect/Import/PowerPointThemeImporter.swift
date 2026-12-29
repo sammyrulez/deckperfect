@@ -1,5 +1,6 @@
 import Foundation
 import CoreGraphics
+import ImageIO
 
 /// Reads the look of a PowerPoint file (`.pptx`, `.potx`) and writes it as a
 /// deckperfect theme: the colour scheme, the heading and body fonts, the type
@@ -16,6 +17,9 @@ public struct PowerPointThemeImporter {
     public struct Result {
         /// The theme, as `.dstheme` JSON text that `ThemeLoader` accepts.
         public var source: String
+        /// Files the theme refers to (the background picture), by path relative
+        /// to the folder the theme is saved in: write them there.
+        public var assets: [String: Data] = [:]
         public var document: ThemeDocument
         /// What could not be carried over, or will not render as in PowerPoint.
         public var warnings: [String]
@@ -31,7 +35,10 @@ public struct PowerPointThemeImporter {
     public init() {}
 
     /// Reads `url` and builds a theme called `name` (default: the file name).
-    public func importTheme(from url: URL, name: String? = nil, identifier: String? = nil) throws -> Result {
+    /// `assetFolder` is the folder, relative to where the theme will be saved,
+    /// that receives its pictures (default: the identifier).
+    public func importTheme(from url: URL, name: String? = nil, identifier: String? = nil,
+                            assetFolder: String? = nil) throws -> Result {
         let archive: ZipArchive
         do {
             archive = try ZipArchive(url: url)
@@ -41,8 +48,9 @@ public struct PowerPointThemeImporter {
         let themeName = name?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
             ?? url.deletingPathExtension().lastPathComponent
         let slug = identifier ?? DocumentationIndex.slugify(themeName)
-        return try build(Package(archive: archive), name: themeName,
-                         identifier: slug.isEmpty ? "powerpoint-theme" : slug)
+        let finalIdentifier = slug.isEmpty ? "powerpoint-theme" : slug
+        return try build(Package(archive: archive), name: themeName, identifier: finalIdentifier,
+                         assetFolder: assetFolder ?? finalIdentifier)
     }
 
     // MARK: - The parts of the package
@@ -99,7 +107,7 @@ public struct PowerPointThemeImporter {
 
     // MARK: - Building
 
-    func build(_ package: Package, name: String, identifier: String) throws -> Result {
+    func build(_ package: Package, name: String, identifier: String, assetFolder: String) throws -> Result {
         guard let presentation = try package.xml("ppt/presentation.xml") else {
             throw ImportError("no ppt/presentation.xml: not a PowerPoint presentation or template")
         }
@@ -203,36 +211,92 @@ public struct PowerPointThemeImporter {
             }
         }
 
-        // Background of the master.
+        // Background of the master: a colour, a gradient or a picture. A
+        // `bgRef` points at one of the theme's background fill styles, whose
+        // `phClr` is the colour the reference carries.
         var background: ColorValue?
-        if let bg = master.elements(named: "bg").first {
-            if let properties = bg.firstChild(named: "bgPr") {
-                if let solid = properties.firstChild(named: "solidFill") {
-                    background = palette.color(in: solid)
-                } else if let gradient = properties.firstChild(named: "gradFill") {
-                    background = gradient.elements(named: "gs").first.flatMap { palette.color(in: $0) }
-                    warnings.append("the master background is a gradient: the theme uses its first colour")
-                } else if properties.firstChild(named: "blipFill") != nil {
-                    warnings.append("the master background is a picture: themes cannot carry pictures,"
-                                    + " use background-image in the deck")
-                } else if properties.firstChild(named: "pattFill") != nil {
-                    warnings.append("the master background is a pattern: the theme uses a plain colour")
+        var gradientJSON: JSON?
+        var picture: (data: Data, ext: String)?
+        func readFill(_ fill: XMLElement, palette fillPalette: Palette, part: String) throws {
+            switch fill.localName {
+            case "solidFill":
+                background = fillPalette.color(in: fill)
+            case "gradFill":
+                let stops = fill.elements(named: "gs").compactMap { stop -> (Double, ColorValue)? in
+                    guard let color = fillPalette.color(in: stop) else { return nil }
+                    return ((stop.attr("pos").flatMap(Double.init) ?? 0) / 100_000, color)
+                }.sorted { $0.0 < $1.0 }
+                guard stops.count >= 2 else {
+                    background = stops.first?.1
+                    return
                 }
+                var angle = 90.0
+                if let linear = fill.firstChild(named: "lin") {
+                    angle = (linear.attr("ang").flatMap(Double.init) ?? 0) / 60_000
+                } else if fill.firstChild(named: "path") != nil {
+                    warnings.append("the master background is a radial gradient: drawn as a linear one, top to bottom")
+                }
+                let gradient = BackgroundGradient(colors: stops.map(\.1), locations: stops.map { CGFloat($0.0) },
+                                                  angle: CGFloat(angle))
+                background = gradient.averageColor
+                gradientJSON = .object([
+                    ("colors", .array(stops.map { .string($0.1.hexString.uppercased()) })),
+                    ("locations", .array(stops.map { .number(($0.0 * 1000).rounded() / 1000) })),
+                    ("angle", .number(angle.rounded())),
+                ])
+                summary.append("background: gradient of \(stops.count) colours at \(Int(angle.rounded()))°")
+            case "blipFill":
+                guard let embed = fill.firstChild(named: "blip")?.attr("embed"),
+                      let path = try package.relationships(part)[embed],
+                      let data = try package.archive.contents(of: path) else {
+                    warnings.append("the master background picture could not be found in the file")
+                    return
+                }
+                let ext = (path as NSString).pathExtension.lowercased()
+                guard ["png", "jpg", "jpeg", "gif", "tif", "tiff", "bmp", "heic", "svg"].contains(ext) else {
+                    warnings.append("the master background picture is a .\(ext) file, which deckperfect cannot"
+                                    + " draw: export it as PNG and set backgroundImage in the theme")
+                    return
+                }
+                let blip = fill.firstChild(named: "blip")!
+                let duotoneColors = blip.firstChild(named: "duotone").map { fillPalette.colors(in: $0) } ?? []
+                let duotone = duotoneColors.count == 2 ? (duotoneColors[0], duotoneColors[1]) : nil
+                let opacity = blip.firstChild(named: "alphaModFix")?.attr("amt").flatMap(Double.init)
+                    .map { $0 / 100_000 }
+                let base = background ?? fillPalette.mapped("bg1") ?? .white
+                if ext != "svg", duotone != nil || opacity != nil,
+                   let recolored = Self.recolor(data, duotone: duotone, opacity: opacity, over: base) {
+                    picture = (recolored, "png")
+                    summary.append("background picture recoloured as in PowerPoint"
+                                   + (duotone != nil ? " (duotone)" : "") + (opacity != nil ? " (transparency)" : ""))
+                } else {
+                    picture = (data, ext == "jpeg" ? "jpg" : ext)
+                }
+                if let average = Self.averageColor(of: picture!.data) { background = average }
+                summary.append("background: picture \((path as NSString).lastPathComponent)")
+            case "pattFill":
+                background = fill.firstChild(named: "bgClr").flatMap { fillPalette.color(in: $0) }
+                warnings.append("the master background is a pattern: the theme uses its background colour")
+            default:
+                break
+            }
+        }
+        if let bg = master.elements(named: "bg").first {
+            if let properties = bg.firstChild(named: "bgPr"),
+               let fill = properties.children?.compactMap({ $0 as? XMLElement }).first(where: {
+                   ["solidFill", "gradFill", "blipFill", "pattFill"].contains($0.localName ?? "") }) {
+                try readFill(fill, palette: palette, part: masterPath)
             } else if let reference = bg.firstChild(named: "bgRef") {
-                background = palette.color(in: reference)
+                let referenceColor = palette.color(in: reference)
+                background = referenceColor
                 let index = reference.attr("idx").flatMap(Int.init) ?? 0
                 if index >= 1001,
                    let styles = theme.elements(named: "bgFillStyleLst").first?.children?
                     .compactMap({ $0 as? XMLElement }),
                    styles.indices.contains(index - 1001) {
-                    switch styles[index - 1001].localName {
-                    case "blipFill":
-                        warnings.append("the master background is a picture: themes cannot carry pictures,"
-                                        + " use background-image in the deck")
-                    case "gradFill":
-                        warnings.append("the master background is a gradient: the theme uses its main colour")
-                    default: break
-                    }
+                    var withPlaceholder = palette
+                    if let referenceColor { withPlaceholder.scheme["phClr"] = referenceColor }
+                    try readFill(styles[index - 1001], palette: withPlaceholder, part: themePath)
                 }
             }
         }
@@ -343,7 +407,15 @@ public struct PowerPointThemeImporter {
                           text: body.color ?? palette.mapped("tx1") ?? .black,
                           title: title.color ?? palette.mapped("tx1") ?? .black,
                           palette: palette)
-        var variants = [main.variant(named: "master")]
+        var masterExtras: [(String, JSON)] = []
+        var assets: [String: Data] = [:]
+        if let gradientJSON { masterExtras.append(("backgroundGradient", gradientJSON)) }
+        if let picture {
+            let relative = assetFolder + "/background." + picture.ext
+            assets[relative] = picture.data
+            masterExtras.append(("backgroundImage", .string(relative)))
+        }
+        var variants = [main.variant(named: "master", extras: masterExtras)]
         // The dark background: of dk1 and dk2, the dark enough ones, the most
         // saturated first (a brand navy beats a plain black or grey).
         let dk = [palette.scheme["dk1"], palette.scheme["dk2"]].compactMap { $0 }
@@ -373,7 +445,7 @@ public struct PowerPointThemeImporter {
         } catch {
             throw ImportError("the theme built from the file does not load: \(error)")
         }
-        return Result(source: text, document: document, warnings: warnings, summary: summary)
+        return Result(source: text, assets: assets, document: document, warnings: warnings, summary: summary)
     }
 
     // MARK: - Colours
@@ -390,7 +462,11 @@ public struct PowerPointThemeImporter {
 
         /// The colour of the first colour element inside `element` (a
         /// `solidFill`, a gradient stop, a `bgRef`), with its luminance tweaks.
-        func color(in element: XMLElement) -> ColorValue? {
+        func color(in element: XMLElement) -> ColorValue? { colors(in: element).first }
+
+        /// Every colour element directly inside `element`, in order (a `duotone` has two).
+        func colors(in element: XMLElement) -> [ColorValue] {
+            var out: [ColorValue] = []
             for child in element.children?.compactMap({ $0 as? XMLElement }) ?? [] {
                 let base: ColorValue?
                 switch child.localName {
@@ -399,10 +475,23 @@ public struct PowerPointThemeImporter {
                 case "schemeClr": base = child.attr("val").flatMap { mapped($0) }
                 default: continue
                 }
-                return base.map { PowerPointThemeImporter.adjust($0, with: child) }
+                if let base { out.append(PowerPointThemeImporter.adjust(base, with: child)) }
             }
-            return nil
+            return out
         }
+    }
+
+    /// The average colour of a picture: what the text over it is judged against.
+    static func averageColor(of data: Data) -> ColorValue? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
+        var pixel = [UInt8](repeating: 0, count: 4)
+        guard let context = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                      space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+        context.interpolationQuality = .medium
+        context.draw(image, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return ColorValue(red: CGFloat(pixel[0]) / 255, green: CGFloat(pixel[1]) / 255, blue: CGFloat(pixel[2]) / 255)
     }
 
     /// A slot of the colour scheme: `<a:dk1><a:srgbClr val="…"/></a:dk1>`.
@@ -420,21 +509,64 @@ public struct PowerPointThemeImporter {
     /// `lumMod`, `lumOff`, `tint` and `shade`, the transforms PowerPoint's
     /// colour picker writes (values in thousandths of a percent).
     static func adjust(_ color: ColorValue, with element: XMLElement) -> ColorValue {
-        var (h, s, l) = color.hsl
+        // Applied in order, as PowerPoint does: each one works on the previous result.
         var result = color
-        var touchedLuminance = false
         for modifier in element.children?.compactMap({ $0 as? XMLElement }) ?? [] {
             guard let raw = modifier.attr("val").flatMap(Double.init) else { continue }
             let amount = raw / 100_000
+            var (h, s, l) = result.hsl
             switch modifier.localName {
-            case "lumMod": l *= amount; touchedLuminance = true
-            case "lumOff": l += amount; touchedLuminance = true
-            case "tint": result = result.blended(with: .white, amount: CGFloat(1 - amount)); (h, s, l) = result.hsl
-            case "shade": result = result.blended(with: .black, amount: CGFloat(1 - amount)); (h, s, l) = result.hsl
+            case "tint": result = result.blended(with: .white, amount: CGFloat(1 - amount)); continue
+            case "shade": result = result.blended(with: .black, amount: CGFloat(1 - amount)); continue
+            case "lumMod": l *= amount
+            case "lumOff": l += amount
+            case "satMod": s *= amount
+            case "hueMod": h = (h * amount).truncatingRemainder(dividingBy: 1)
             default: continue
             }
+            result = ColorValue(hue: h, saturation: min(max(s, 0), 1), lightness: min(max(l, 0), 1))
         }
-        return touchedLuminance ? ColorValue(hue: h, saturation: s, lightness: min(max(l, 0), 1)) : result
+        return result
+    }
+
+    /// A background picture as PowerPoint shows it: `duotone` maps its
+    /// luminance from the first colour (dark) to the second (light), and
+    /// `alphaModFix` lays it at that opacity over the background colour. The
+    /// result is an opaque PNG; `nil` when the picture cannot be decoded.
+    static func recolor(_ data: Data, duotone: (ColorValue, ColorValue)?, opacity: Double?,
+                        over background: ColorValue) -> Data? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
+        let width = image.width, height = image.height
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        guard let context = CGContext(data: &pixels, width: width, height: height, bitsPerComponent: 8,
+                                      bytesPerRow: width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let bg = [Double(background.red), Double(background.green), Double(background.blue)]
+        let dark = duotone.map { [Double($0.0.red), Double($0.0.green), Double($0.0.blue)] }
+        let light = duotone.map { [Double($0.1.red), Double($0.1.green), Double($0.1.blue)] }
+        let fixed = opacity ?? 1
+        for index in stride(from: 0, to: pixels.count, by: 4) {
+            let alpha = Double(pixels[index + 3]) / 255
+            var rgb = (0..<3).map { alpha > 0 ? Double(pixels[index + $0]) / 255 / alpha : 0 }
+            if let dark, let light {
+                let luminance = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]
+                rgb = (0..<3).map { dark[$0] + (light[$0] - dark[$0]) * luminance }
+            }
+            let coverage = alpha * fixed
+            for channel in 0..<3 {
+                let value = bg[channel] * (1 - coverage) + rgb[channel] * coverage
+                pixels[index + channel] = UInt8((min(max(value, 0), 1) * 255).rounded())
+            }
+            pixels[index + 3] = 255
+        }
+        guard let output = context.makeImage() else { return nil }
+        let png = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(png, "public.png" as CFString, 1, nil)
+        else { return nil }
+        CGImageDestinationAddImage(destination, output, nil)
+        return CGImageDestinationFinalize(destination) ? png as Data : nil
     }
 
     /// The colours of one variant, and the variant JSON derived from them.
@@ -459,7 +591,9 @@ public struct PowerPointThemeImporter {
             return color
         }
 
-        func variant(named name: String) -> JSON {
+        /// `extras` go into the variant's `base` beside the colours
+        /// (`backgroundGradient`, `backgroundImage`).
+        func variant(named name: String, extras: [(String, JSON)] = []) -> JSON {
             func hex(_ color: ColorValue) -> JSON { .string(color.hexString.uppercased()) }
             let muted = text.blended(with: background, amount: 0.4)
             let faint = text.blended(with: background, amount: 0.8)
@@ -481,7 +615,7 @@ public struct PowerPointThemeImporter {
                                        legible("accent3"), text].map(hex))),
                 ("overrides", .object([("header.strong", hex(legible("accent1"))),
                                        ("header.emphasis", hex(plainAccents ? text : legible("accent2")))])),
-            ])
+            ] + extras)
             return .object([("name", .string(name)), ("swatchColor", hex(background)), ("base", base)])
         }
     }

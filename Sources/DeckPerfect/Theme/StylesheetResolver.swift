@@ -72,6 +72,8 @@ public final class StylesheetResolver {
 
         // --- 2. from the contextual groups to one `ResolvedStyle` per role
         sheet.backgroundColor = variant.backgroundColor
+        sheet.backgroundGradient = variant.backgroundGradient
+        sheet.backgroundImage = variant.backgroundImage
         sheet.codeColors = variant.codeColors
 
         let defaultTextColor: ColorValue = variant.roleColors["paragraph"]

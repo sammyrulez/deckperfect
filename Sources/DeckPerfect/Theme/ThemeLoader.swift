@@ -29,10 +29,12 @@ public struct ThemeLoader {
         guard let text = try? String(contentsOf: url, encoding: .utf8) else {
             throw ThemeLoaderError.unreadable(url)
         }
-        return try load(text)
+        return try load(text, baseURL: url.deletingLastPathComponent())
     }
 
-    public func load(_ text: String) throws -> ThemeDocument {
+    /// `baseURL` is the folder of the theme file: a relative `backgroundImage`
+    /// is resolved against it (against the current directory without one).
+    public func load(_ text: String, baseURL: URL? = nil) throws -> ThemeDocument {
         let sanitized = ThemeLoader.sanitizeJSON(text)
         guard let data = sanitized.data(using: .utf8),
               let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
@@ -51,7 +53,7 @@ public struct ThemeLoader {
 
         var variants: [ThemeVariant] = []
         for raw in (root["variants"] as? [[String: Any]] ?? []) {
-            if let variant = parseVariant(raw) { variants.append(variant) }
+            if let variant = parseVariant(raw, baseURL: baseURL) { variants.append(variant) }
         }
         if variants.isEmpty {
             variants = [ThemeVariant(name: "default", backgroundColor: .white)]
@@ -220,7 +222,7 @@ public struct ThemeLoader {
         return style
     }
 
-    private func parseVariant(_ dict: [String: Any]) -> ThemeVariant? {
+    private func parseVariant(_ dict: [String: Any], baseURL: URL?) -> ThemeVariant? {
         guard let base = dict["base"] as? [String: Any] else { return nil }
         let background = ColorValue(base["backgroundColor"] as? String ?? "#FFFFFF") ?? .white
         var variant = ThemeVariant(name: dict["name"] as? String ?? "scheme",
@@ -236,9 +238,23 @@ public struct ThemeLoader {
                 }
             }
         }
+        if let gradient = base["backgroundGradient"] as? [String: Any] {
+            let colors = (gradient["colors"] as? [String] ?? []).compactMap { ColorValue($0) }
+            if colors.count >= 2 {
+                let locations = (gradient["locations"] as? [NSNumber] ?? []).map { CGFloat($0.doubleValue) }
+                variant.backgroundGradient = BackgroundGradient(colors: colors, locations: locations,
+                                                                angle: number(gradient["angle"]) ?? 90)
+            }
+        }
+        if let path = base["backgroundImage"] as? String, !path.isEmpty {
+            let expanded = (path as NSString).expandingTildeInPath
+            variant.backgroundImage = expanded.hasPrefix("/")
+                ? URL(fileURLWithPath: expanded)
+                : URL(fileURLWithPath: expanded, relativeTo: baseURL).absoluteURL
+        }
         for (key, value) in base {
             guard key != "backgroundColor", key != "codeColors", key != "overrides",
-                  key != "filter" else { continue }
+                  key != "filter", key != "backgroundGradient", key != "backgroundImage" else { continue }
             if let hex = value as? String, let color = ColorValue(hex) {
                 variant.roleColors[key] = color
             }

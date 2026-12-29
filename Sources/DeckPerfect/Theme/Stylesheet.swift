@@ -90,6 +90,8 @@ public struct Stylesheet {
     public var extendedLeadingIndentForOrderedList: CGFloat = 70
 
     public var backgroundColor: ColorValue = .white
+    public var backgroundGradient: BackgroundGradient?
+    public var backgroundImage: URL?
     public var codeColors: [ColorValue] = []
     public var filterIdentifier: String?
     public var filterConfiguration: [String: Double] = [:]

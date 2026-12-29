@@ -523,6 +523,18 @@ func runMCPServerTests(_ t: TestRunner) {
         t.isFalse(renamedError)
         t.equal(renamed["theme"]?["themeID"]?.stringValue, "brand-2")
         t.equal(h.errorCode("import_pptx_theme", ["path": "missing.pptx"]), "FILE_NOT_FOUND")
+
+        var withPicture = PowerPointFixture()
+        withPicture.background = #"<a:blipFill><a:blip r:embed="rId9"/><a:stretch/></a:blipFill>"#
+        withPicture.media["ppt/media/image1.png"] = grayRamp()
+        _ = try withPicture.write(to: h.directory.appendingPathComponent("Photo Brand.pptx"))
+        let (pictured, picturedError, _) = h.call("import_pptx_theme", ["path": "Photo Brand.pptx"])
+        t.isFalse(picturedError)
+        t.equal(pictured["theme"]?["themeID"]?.stringValue, "photo-brand")
+        let saved = h.directory.appendingPathComponent("Themes/photo-brand/background.png")
+        t.isTrue(FileManager.default.fileExists(atPath: saved.path), "the picture beside the theme in the library")
+        let (inspected, _, _) = h.call("inspect_theme", ["themeID": "photo-brand"])
+        t.isTrue(inspected.serialized.contains("photo-brand/background.png"), "relative path in the theme JSON")
     }
 
     t.test("create, customise, rename, apply and remove a library theme") {

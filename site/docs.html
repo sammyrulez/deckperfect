@@ -257,6 +257,7 @@ func autoscale(area: CGRect) -&gt; CGFloat { … }
 <span class="lbl">[10]</span>
 <h2>Themes</h2>
 <p><code>theme: Folio, 3</code> picks the theme and its variant, counted from 1. The name ignores case and spaces. To choose by eye: <code>deckperfect talk.md --choose-theme</code>.</p>
+<p>A theme file can give a variant a <strong>gradient</strong> or a <strong>picture</strong> as background, next to its colour: <code>"backgroundGradient": {"colors": ["#0E2841", "#156082"], "angle": 90}</code> (degrees clockwise from left → right) and <code>"backgroundImage": "Company/background.png"</code>, relative to the theme file's folder. A slide's own picture or <code>background-color</code> replaces them.</p>
 <div style="overflow-x: auto">
 <table class="t">
 <thead><tr><th scope="col" style="width: 16%">Theme</th><th scope="col" style="width: 52%">Character</th><th scope="col" style="width: 32%">Variants</th></tr></thead>
@@ -275,7 +276,7 @@ func autoscale(area: CGRect) -&gt; CGFloat { … }
 <p>A company template or a colleague's deck can become a theme: deckperfect reads the colour scheme, the heading and body fonts, the title and body sizes, alignment and capitals of the slide master, its background colour and the margins of its placeholders, scaled to deckperfect's slide size.</p>
 <pre>deckperfect --theme-from-pptx Template.pptx -o Company.dstheme --name "Company"
 deckperfect talk.md --theme-file Company.dstheme -v 2</pre>
-<p>Three variants: <code>master</code> with the master's own palette, <code>dark</code> (or <code>light</code>) and <code>accent</code>. Pictures, logos and image backgrounds are left out, and said so: put a background in the deck with <code>background-image</code>. Fonts that are not installed go through the usual <a href="#fonts">substitution</a>. The MCP tool <code>import_pptx_theme</code> does the same into the theme library.</p>
+<p>Three variants: <code>master</code> with the master's own palette, <code>dark</code> (or <code>light</code>) and <code>accent</code>. Gradient backgrounds become the theme's <code>backgroundGradient</code>; a picture background is saved next to the theme (<code>Company/background.png</code> beside <code>Company.dstheme</code>), recoloured as PowerPoint shows it, and referred to by a path relative to the theme's folder. Logos and other pictures of the master are left out, and said so. Fonts that are not installed go through the usual <a href="#fonts">substitution</a>. The MCP tool <code>import_pptx_theme</code> does the same into the theme library.</p>
 </section>
 
 <section id="present" style="display: flex; flex-direction: column; gap: 18px">
