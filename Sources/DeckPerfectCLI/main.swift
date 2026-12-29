@@ -45,6 +45,10 @@ func usage() -> String {
                                 --substitute-font and --no-open-fonts apply)
           --preview-slides <n,n,n>
                                 With --choose-theme: the slides to preview (default: chosen)
+          --theme-from-pptx <file.pptx|file.potx>
+                                Write a theme (.dstheme) with the colours, fonts, type scale
+                                and margins of a PowerPoint file; -o sets the destination
+                                (default: next to it), --name the theme's name
           --mcp                 Run as a Model Context Protocol server on stdin/stdout
                                 (for AI assistants; see README.md, "MCP server")
       -h, --help                Show this message
@@ -62,6 +66,7 @@ func usage() -> String {
       deckperfect talk.md --present --projector-display 2 --notes-display 1
       deckperfect talk.md --choose-theme
       deckperfect --fonts
+      deckperfect --theme-from-pptx Template.pptx -o Company.dstheme
       deckperfect --mcp
     """
 }
@@ -277,6 +282,54 @@ func printFontCatalog() {
     print("\nTo install the missing ones: Scripts/fetch-open-fonts.sh")
 }
 
+/// `--theme-from-pptx`: reads a PowerPoint file and writes a `.dstheme`. It
+/// accepts `-o/--output` and `--name` beside it and nothing else.
+func runPowerPointImport(_ arguments: [String]) -> Never {
+    func fail(_ message: String) -> Never {
+        FileHandle.standardError.write(Data("error: \(message)\n".utf8))
+        exit(2)
+    }
+    var input: URL?
+    var output: URL?
+    var name: String?
+    var index = 0
+    func value(_ flag: String) -> String {
+        index += 1
+        guard index < arguments.count else { fail("\(flag) requires a value") }
+        return arguments[index]
+    }
+    while index < arguments.count {
+        let argument = arguments[index]
+        switch argument {
+        case "--theme-from-pptx":
+            input = URL(fileURLWithPath: (value(argument) as NSString).expandingTildeInPath)
+        case "-o", "--output":
+            output = URL(fileURLWithPath: (value(argument) as NSString).expandingTildeInPath)
+        case "--name":
+            name = value(argument)
+        default:
+            fail("--theme-from-pptx accepts only -o/--output and --name beside it, got '\(argument)'")
+        }
+        index += 1
+    }
+    guard let input else { fail("--theme-from-pptx requires a file") }
+    guard FileManager.default.fileExists(atPath: input.path) else { fail("file not found: \(input.path)") }
+    let destination = output ?? input.deletingPathExtension().appendingPathExtension("dstheme")
+    do {
+        let result = try PowerPointThemeImporter().importTheme(from: input, name: name)
+        try result.source.write(to: destination, atomically: true, encoding: .utf8)
+        print("«\(result.document.name)» → \(destination.path)")
+        for line in result.summary { print("  \(line)") }
+        for warning in result.warnings {
+            FileHandle.standardError.write(Data("warning: \(warning)\n".utf8))
+        }
+        print("Use it with: deckperfect talk.md --theme-file \"\(destination.path)\"")
+        exit(0)
+    } catch {
+        fail("\(error)")
+    }
+}
+
 /// `--mcp`: the Model Context Protocol server on stdio. It accepts
 /// `--engines <dir>` beside it and nothing else, so that a mistyped option in
 /// a client's configuration is an error and not silently ignored. Stdout
@@ -445,6 +498,9 @@ func watchAndRender(input: URL, output: URL, config: DeckPerfect.Configuration) 
 let arguments = Array(CommandLine.arguments.dropFirst())
 if arguments.contains("--mcp") {
     runMCPServer(arguments)
+}
+if arguments.contains("--theme-from-pptx") {
+    runPowerPointImport(arguments)
 }
 if arguments.contains("--choose-theme") {
     runThemePicker(arguments)

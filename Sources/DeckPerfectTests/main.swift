@@ -2123,6 +2123,7 @@ t.test("an effect overtaken by the next slide leaves only the three base layers"
 runYAMLFrontmatterTests(t)
 runQRCodesTests(t)
 runThemesTests(t)
+runPowerPointImportTests(t)
 runPlotChartsTests(t)
 runMCPServerTests(t)
 runThemePickerTests(t)

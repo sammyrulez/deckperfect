@@ -83,6 +83,7 @@ The input can also be a `.textbundle`: its `text.md` is rendered, with its asset
 | `--transition <name>` | With `--present`: the transition for the slides that declare none |
 | `--textbundle <out.textbundle>` | Write a TextBundle instead of the PDF ([below](#textbundle)) |
 | `--choose-theme` | Choose a theme by eye in a window and write it into the deck ([below](#choosing-a-theme)) |
+| `--theme-from-pptx <file>` | Write a theme with the look of a PowerPoint file ([below](#theme-from-a-powerpoint-file)) |
 | `--preview-slides <n,n,n>` | With `--choose-theme`: the slides to preview |
 | `--mcp` | Run as an MCP server on stdin/stdout, for AI assistants ([below](#mcp-server)) |
 
@@ -112,6 +113,35 @@ one, at the top otherwise. Nothing is written if the file changed while the
 window was open (exit code 1). Beside `--choose-theme` only `--preview-slides`,
 `-a`, `--engines`, `--substitute-font` and `--no-open-fonts` are accepted. Like
 `--present`, it needs a graphical session.
+
+### Theme from a PowerPoint file
+
+```bash
+deckperfect --theme-from-pptx Template.pptx                 # → Template.dstheme
+deckperfect --theme-from-pptx Template.potx -o Company.dstheme --name "Company"
+deckperfect talk.md --theme-file Company.dstheme -v 2
+```
+
+Reads a PowerPoint presentation or template (`.pptx`, `.potx`) and writes a theme
+in the JSON theme format with its look: the colour scheme, the heading and body
+fonts, the title and body sizes of the slide master (the list style of its title
+and body placeholders wins over the master's text styles, as in PowerPoint), bold,
+alignment, capitals and line spacing of the title, the master's background colour,
+and the content margins of the title and body placeholders. Sizes are scaled from
+the PowerPoint slide to deckperfect's reference size (1280 pt wide for 16:9, 1024
+for 4:3); the other roles keep the proportions of `plain`, on which the theme is
+built.
+
+The theme has three variants: `master`, the slide master's own palette; `dark` —
+or `light` when the master is dark — on the most saturated of `dk1`/`dk2`; and
+`accent`, on `accent1`. Accents too faint on a background are pushed towards the
+text colour until they read.
+
+What a theme cannot hold is reported on `stderr` and left out: a picture or
+pattern background (put it in the deck with `background-image`), the master's
+pictures and logos, gradients (the first colour is used), and fonts that are not
+installed (the usual [font substitution](#fonts) applies). The MCP tool
+`import_pptx_theme` does the same into the theme library.
 
 ### Watch mode
 
@@ -334,6 +364,7 @@ example: *"Use deckperfect to find the documentation for presenter notes"*,
 | `preview_themes` | The document's own slides in every theme and variant, as one labelled PNG grid for the user to choose from |
 | `set_document_theme` | Write `theme: Name, n` into the document's Markdown — the only tool that edits the source |
 | `create_theme`, `customize_theme`, `rename_theme`, `remove_theme` | Clone a theme into the library, change colours, fonts, scales and styles, rename, delete |
+| `import_pptx_theme` | Build a library theme from a PowerPoint file (`.pptx`, `.potx`), with what was left out |
 | `list_fonts`, `inspect_font` | Installed font faces by exact PostScript name, with traits |
 | `list_font_substitutes` | The free-font catalogue and its state on this machine (as `--fonts`) |
 | `start_presentation`, `navigate_presentation`, `stop_presentation` | The projector mode, full screen, driven step by step |

@@ -755,6 +755,39 @@ final class MCPContext {
                     return ToolOutput(structured: ["theme": summary(entry)])
                 }),
             MCPTool(
+                name: "import_pptx_theme",
+                title: "Import PowerPoint theme",
+                description: "Build a library theme from a PowerPoint presentation or template (.pptx, .potx):"
+                    + " its colour scheme, heading and body fonts, the title and body sizes, bold, alignment and"
+                    + " capitals of the slide master, its background colour and the margins of its placeholders."
+                    + " Three variants: the master's palette, its dark (or light) counterpart, and one on the"
+                    + " first accent. Pictures, logos and image backgrounds are not carried over: the warnings say"
+                    + " what was left out. Relative paths use workingDirectory, otherwise the server's.",
+                inputSchema: Schema.object([
+                    ("path", Schema.string("Path of the .pptx or .potx file.", minLength: 1)),
+                    ("name", Schema.string("Name of the new theme (default: the file name).", minLength: 1)),
+                    ("workingDirectory", Schema.string("Optional absolute directory for resolving a relative path.")),
+                ], required: ["path"]),
+                readOnly: false,
+                handler: { [unowned self] arguments in
+                    var base = configuration.workingDirectory
+                    if let directory = arguments["workingDirectory"]?.stringValue {
+                        guard directory.hasPrefix("/") || directory.hasPrefix("~") else {
+                            throw ToolError("INVALID_ARGUMENTS", "workingDirectory must be absolute")
+                        }
+                        base = URL(fileURLWithPath: (directory as NSString).expandingTildeInPath)
+                    }
+                    let raw = (arguments["path"]!.stringValue! as NSString).expandingTildeInPath
+                    let url = raw.hasPrefix("/") ? URL(fileURLWithPath: raw)
+                        : base.appendingPathComponent(raw).standardizedFileURL
+                    let (entry, result) = try library.importPowerPoint(at: url, name: arguments["name"]?.stringValue)
+                    return ToolOutput(structured: [
+                        "theme": summary(entry),
+                        "found": .array(result.summary.map { .string($0) }),
+                        "warnings": .array(result.warnings.map { .string($0) }),
+                    ])
+                }),
+            MCPTool(
                 name: "customize_theme",
                 title: "Customize theme",
                 description: "Customize a library theme: background, text (bold and italic included) and header colours, overall text and"

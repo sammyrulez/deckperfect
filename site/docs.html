@@ -140,6 +140,7 @@ deckperfect talk.md --textbundle talk.textbundle</pre>
 <tr><td><code>--textbundle &lt;out&gt;</code></td><td>Write a TextBundle instead of the PDF</td></tr>
 <tr><td><code>--choose-theme</code></td><td>Choose a theme by eye and write it into the deck</td></tr>
 <tr><td><code>--preview-slides &lt;n,n,n&gt;</code></td><td>With --choose-theme: the slides to preview</td></tr>
+<tr><td><code>--theme-from-pptx &lt;file&gt;</code></td><td>Write a theme with the look of a PowerPoint file (<a href="#themes">Themes</a>)</td></tr>
 <tr><td><code>--mcp</code></td><td>Run as an MCP server on stdin/stdout</td></tr>
 </tbody>
 </table>
@@ -270,6 +271,11 @@ func autoscale(area: CGRect) -&gt; CGFloat { … }
 </tbody>
 </table>
 </div>
+<h3>From a PowerPoint file</h3>
+<p>A company template or a colleague's deck can become a theme: deckperfect reads the colour scheme, the heading and body fonts, the title and body sizes, alignment and capitals of the slide master, its background colour and the margins of its placeholders, scaled to deckperfect's slide size.</p>
+<pre>deckperfect --theme-from-pptx Template.pptx -o Company.dstheme --name "Company"
+deckperfect talk.md --theme-file Company.dstheme -v 2</pre>
+<p>Three variants: <code>master</code> with the master's own palette, <code>dark</code> (or <code>light</code>) and <code>accent</code>. Pictures, logos and image backgrounds are left out, and said so: put a background in the deck with <code>background-image</code>. Fonts that are not installed go through the usual <a href="#fonts">substitution</a>. The MCP tool <code>import_pptx_theme</code> does the same into the theme library.</p>
 </section>
 
 <section id="present" style="display: flex; flex-direction: column; gap: 18px">
@@ -293,7 +299,7 @@ deckperfect talk.md --present --transition fade(0.4)</pre>
 <h2>MCP server</h2>
 <p><code>deckperfect --mcp</code> turns the executable into a local <a href="https://modelcontextprotocol.io">Model Context Protocol</a> server on stdio, so that an AI assistant (Claude Code, Claude Desktop, Codex, any client of local stdio MCP servers) can search this documentation, open decks, inspect slides, builds, warnings and layout, render slides and Markdown to PNG, export PNG and PDF, manage themes, browse fonts and drive the projector mode. Without the flag the command line behaves as always.</p>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px">
-<div style="background: #d81159; color: #FFFFFF; border-radius: 10px; padding: 18px 20px; display: flex; flex-direction: column"><span style="font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 900; font-size: 40px; line-height: 1">28</span><span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #FFE3EC">Tools</span></div>
+<div style="background: #d81159; color: #FFFFFF; border-radius: 10px; padding: 18px 20px; display: flex; flex-direction: column"><span style="font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 900; font-size: 40px; line-height: 1">29</span><span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #FFE3EC">Tools</span></div>
 <div style="background: #0F0A0D; color: #FFFFFF; border-radius: 10px; padding: 18px 20px; display: flex; flex-direction: column"><span style="font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 900; font-size: 40px; line-height: 1">7</span><span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #CFC4C9">Groups</span></div>
 <div style="background: #0F0A0D; color: #FFFFFF; border-radius: 10px; padding: 18px 20px; display: flex; flex-direction: column"><span style="font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 900; font-size: 40px; line-height: 1; color: #ffbc42">1</span><span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #CFC4C9">Tool edits your source</span></div>
 <div style="background: #218380; color: #FFFFFF; border-radius: 10px; padding: 18px 20px; display: flex; flex-direction: column"><span style="font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 900; font-size: 40px; line-height: 1">stdio</span><span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #E6FAFC">Local, no network</span></div>
@@ -368,7 +374,7 @@ deckperfect talk.md --present --transition fade(0.4)</pre>
 </div>
 </div>
 <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px">
-<span class="lbl">Themes · 9</span>
+<span class="lbl">Themes · 10</span>
 <div style="overflow-x: auto">
 <table class="t">
 <thead><tr><th scope="col" style="width: 34%">Tool</th><th scope="col" style="width: 66%">What it does</th></tr></thead>
@@ -379,6 +385,7 @@ deckperfect talk.md --present --transition fade(0.4)</pre>
 <tr><td><code>apply_theme</code></td><td>The theme of an open document for this session; a <code>theme:</code> directive in the Markdown still wins</td></tr>
 <tr><td><code>set_document_theme</code></td><td>Write <code>theme: Name, n</code> into the Markdown: the only tool that edits the source, refused if the file changed since the preview</td></tr>
 <tr><td><code>create_theme</code></td><td>Clone a theme into the user library under a new name</td></tr>
+<tr><td><code>import_pptx_theme</code></td><td>Build a library theme from a PowerPoint file (.pptx, .potx): palette, fonts, sizes, margins; says what was left out</td></tr>
 <tr><td><code>customize_theme</code></td><td>Change colours, fonts, scales and styles of a library theme</td></tr>
 <tr><td><code>rename_theme</code></td><td>Rename a library theme, keeping its identifier</td></tr>
 <tr><td><code>remove_theme</code></td><td>Delete a library theme; bundled themes are read-only</td></tr>

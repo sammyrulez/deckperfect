@@ -213,6 +213,31 @@ public final class ThemeLibrary {
         return try write(value, to: directory.appendingPathComponent(identifier + ".dstheme"))
     }
 
+    /// Builds a theme from a PowerPoint file and saves it into the library,
+    /// under `name` or the file's name. Returns the entry and what could not be
+    /// carried over.
+    func importPowerPoint(at url: URL, name: String?) throws -> (entry: Entry, result: PowerPointThemeImporter.Result) {
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            throw ToolError("FILE_NOT_FOUND", "no file at \(url.path)")
+        }
+        let trimmed = (name ?? url.deletingPathExtension().lastPathComponent)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { throw ToolError("INVALID_NAME", "the name is empty") }
+        if allEntries().contains(where: { $0.name.lowercased() == trimmed.lowercased() }) {
+            throw ToolError("NAME_TAKEN", "a theme named «\(trimmed)» already exists")
+        }
+        let identifier = freshIdentifier(for: trimmed)
+        let result: PowerPointThemeImporter.Result
+        do {
+            result = try PowerPointThemeImporter().importTheme(from: url, name: trimmed, identifier: identifier)
+        } catch {
+            throw ToolError("IMPORT_FAILED", "\(error)")
+        }
+        let entry = try write(try JSON.parse(result.source),
+                              to: directory.appendingPathComponent(identifier + ".dstheme"))
+        return (entry, result)
+    }
+
     /// Changes the name, never the identifier: decks and documents that refer
     /// to the theme by identifier keep working.
     func rename(id: String, name: String, expectedRevision: String?) throws -> Entry {

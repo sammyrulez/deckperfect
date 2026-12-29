@@ -163,7 +163,7 @@ func runMCPServerTests(_ t: TestRunner) {
         let expected = ["get_app_info", "open_document", "close_document", "get_document_state",
                         "inspect_slides", "inspect_slide_content", "inspect_slide_layout", "read_slide_source",
                         "render_markdown", "render_slide", "export_presentation", "list_themes", "inspect_theme",
-                        "apply_theme", "create_theme", "customize_theme", "rename_theme", "remove_theme",
+                        "apply_theme", "create_theme", "import_pptx_theme", "customize_theme", "rename_theme", "remove_theme",
                         "list_fonts", "inspect_font", "list_font_substitutes", "search_documentation",
                         "read_documentation", "start_presentation", "stop_presentation", "navigate_presentation",
                         "preview_themes", "set_document_theme"]
@@ -505,6 +505,24 @@ func runMCPServerTests(_ t: TestRunner) {
         t.equal(theme["resolvedStyles"]?["headerOnly"]?["styles"]?["header1"]?["size"]?.doubleValue, 86)
         t.isTrue(theme["customizableStyles"]?["code"] != nil)
         t.equal(h.errorCode("inspect_theme", ["themeID": "ink", "variantID": "7"]), "VARIANT_NOT_FOUND")
+    }
+
+    t.test("import_pptx_theme saves a PowerPoint file's look into the library") {
+        let h = MCPHarness()
+        _ = try PowerPointFixture().write(to: h.directory.appendingPathComponent("Brand.pptx"))
+        let (imported, isError, _) = h.call("import_pptx_theme", ["path": "Brand.pptx"])
+        t.isFalse(isError)
+        t.equal(imported["theme"]?["themeID"]?.stringValue, "brand")
+        t.equal(imported["theme"]?["variants"]?.arrayValue?.count, 3)
+        t.isTrue(imported["found"]?.arrayValue?.isEmpty == false, "says what it found")
+        t.equal(imported["warnings"]?.arrayValue?.count, 0)
+        let (listed, _, _) = h.call("list_themes")
+        t.isTrue(listed.serialized.contains("\"brand\""), "listed in the library")
+        t.equal(h.errorCode("import_pptx_theme", ["path": "Brand.pptx"]), "NAME_TAKEN")
+        let (renamed, renamedError, _) = h.call("import_pptx_theme", ["path": "Brand.pptx", "name": "Brand 2"])
+        t.isFalse(renamedError)
+        t.equal(renamed["theme"]?["themeID"]?.stringValue, "brand-2")
+        t.equal(h.errorCode("import_pptx_theme", ["path": "missing.pptx"]), "FILE_NOT_FOUND")
     }
 
     t.test("create, customise, rename, apply and remove a library theme") {
