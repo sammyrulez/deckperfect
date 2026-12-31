@@ -43,6 +43,13 @@ public final class FontResolver {
         resolutions.removeAll()
     }
 
+    /// Forgets what it knows of the installed fonts: called after a theme
+    /// package registers its own, which may answer names that were missing.
+    public func fontsDidChange() {
+        cache.removeAll()
+        available.removeAll()
+    }
+
     public func font(for style: ResolvedStyle) -> CTFont {
         font(named: style.fontName, size: style.size, weight: style.weight, italic: style.italic)
     }

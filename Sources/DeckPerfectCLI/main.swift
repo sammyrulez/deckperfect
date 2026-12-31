@@ -13,7 +13,8 @@ func usage() -> String {
     OPTIONS
       -o, --output <file>       Destination PDF (default: the input with a .pdf extension)
       -t, --theme <name>        Bundled theme: \(BuiltInThemes.names.joined(separator: ", "))
-          --theme-file <file>   Load an external theme in the JSON theme format (.dstheme)
+          --theme-file <file>   Load an external theme: a .dstheme package (a ZIP of theme.json,
+                                its pictures and fonts)
       -v, --variant <n>         1-based index of the colour variant of the theme
       -a, --aspect <16:9|4:3>   Force the aspect ratio
           --notes               Add a presenter notes page after every slide
@@ -46,8 +47,9 @@ func usage() -> String {
           --preview-slides <n,n,n>
                                 With --choose-theme: the slides to preview (default: chosen)
           --theme-from-pptx <file.pptx|file.potx>
-                                Write a theme (.dstheme) with the colours, fonts, type scale
-                                and margins of a PowerPoint file; -o sets the destination
+                                Write a theme package (.dstheme) with the colours, fonts, type
+                                scale, margins and background picture of a PowerPoint file,
+                                and the fonts it uses that macOS lacks; -o sets the destination
                                 (default: next to it), --name the theme's name
           --mcp                 Run as a Model Context Protocol server on stdin/stdout
                                 (for AI assistants; see README.md, "MCP server")
@@ -316,22 +318,17 @@ func runPowerPointImport(_ arguments: [String]) -> Never {
     guard FileManager.default.fileExists(atPath: input.path) else { fail("file not found: \(input.path)") }
     let destination = output ?? input.deletingPathExtension().appendingPathExtension("dstheme")
     do {
-        // The pictures go in a folder named after the theme file, beside it:
-        // `Company.dstheme` refers to `Company/background.png`.
-        let folder = destination.deletingPathExtension().lastPathComponent
-        let result = try PowerPointThemeImporter().importTheme(from: input, name: name, assetFolder: folder)
-        let base = destination.deletingLastPathComponent()
-        for (relative, data) in result.assets {
-            let file = base.appendingPathComponent(relative)
-            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(),
-                                                    withIntermediateDirectories: true)
-            try data.write(to: file, options: .atomic)
-            print("  picture → \(file.path)")
-        }
-        try result.source.write(to: destination, atomically: true, encoding: .utf8)
+        // One file: the theme JSON, its pictures and the fonts it needs that
+        // macOS does not ship, packed in a ZIP (`ThemePackage`).
+        let result = try PowerPointThemeImporter().importTheme(from: input, name: name,
+                                                               assetFolder: ThemePackage.imageFolder)
+        let (package, packWarnings) = try ThemePackage.packing(source: result.source, baseURL: nil,
+                                                               existing: result.assets)
+        try package.write(to: destination)
         print("«\(result.document.name)» → \(destination.path)")
         for line in result.summary { print("  \(line)") }
-        for warning in result.warnings {
+        for path in package.files.keys.sorted() { print("  packed: \(path)") }
+        for warning in result.warnings + packWarnings {
             FileHandle.standardError.write(Data("warning: \(warning)\n".utf8))
         }
         print("Use it with: deckperfect talk.md --theme-file \"\(destination.path)\"")

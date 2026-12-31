@@ -18,7 +18,7 @@ public struct PowerPointThemeImporter {
         /// The theme, as `.dstheme` JSON text that `ThemeLoader` accepts.
         public var source: String
         /// Files the theme refers to (the background picture), by path relative
-        /// to the folder the theme is saved in: write them there.
+        /// to the theme: the files of its `ThemePackage`.
         public var assets: [String: Data] = [:]
         public var document: ThemeDocument
         /// What could not be carried over, or will not render as in PowerPoint.

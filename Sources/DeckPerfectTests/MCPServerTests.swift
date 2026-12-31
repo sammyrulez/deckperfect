@@ -531,10 +531,13 @@ func runMCPServerTests(_ t: TestRunner) {
         let (pictured, picturedError, _) = h.call("import_pptx_theme", ["path": "Photo Brand.pptx"])
         t.isFalse(picturedError)
         t.equal(pictured["theme"]?["themeID"]?.stringValue, "photo-brand")
-        let saved = h.directory.appendingPathComponent("Themes/photo-brand/background.png")
-        t.isTrue(FileManager.default.fileExists(atPath: saved.path), "the picture beside the theme in the library")
+        let saved = h.directory.appendingPathComponent("Themes/photo-brand.dstheme")
+        let package = try ThemePackage(contentsOf: saved)
+        t.equal(Array(package.files.keys), ["images/background.png"], "the picture inside the theme package")
+        t.isFalse(FileManager.default.fileExists(atPath: h.directory.appendingPathComponent("Themes/photo-brand").path),
+                  "no folder beside the package")
         let (inspected, _, _) = h.call("inspect_theme", ["themeID": "photo-brand"])
-        t.isTrue(inspected.serialized.contains("photo-brand/background.png"), "relative path in the theme JSON")
+        t.isTrue(inspected.serialized.contains("images/background.png"), "relative path in the theme JSON")
     }
 
     t.test("create, customise, rename, apply and remove a library theme") {
@@ -595,6 +598,53 @@ func runMCPServerTests(_ t: TestRunner) {
         t.equal(removed["removed"], .bool(true))
         t.equal(h.errorCode("remove_theme", ["themeID": "plain"]), "BUILT_IN_THEME")
         t.equal(h.errorCode("rename_theme", ["themeID": "my-talk", "name": "x"]), "THEME_NOT_FOUND")
+    }
+
+    t.test("library themes are saved as packages, and a plain JSON theme becomes one when changed") {
+        let h = MCPHarness()
+        _ = h.call("create_theme", ["themeID": "ink", "name": "Packed"])
+        let packed = h.directory.appendingPathComponent("Themes/packed.dstheme")
+        let bytes = try Data(contentsOf: packed)
+        t.isTrue(ThemePackage.isArchive(bytes), "a ZIP archive")
+        t.isTrue(try ZipArchive(data: bytes).entries["theme.json"] != nil, "with theme.json inside")
+
+        // A theme from before packages: plain JSON with a picture beside it.
+        let themes = h.directory.appendingPathComponent("Themes")
+        try FileManager.default.createDirectory(at: themes.appendingPathComponent("legacy"),
+                                                withIntermediateDirectories: true)
+        try grayRamp().write(to: themes.appendingPathComponent("legacy/background.png"))
+        var json = try JSON.parse(BuiltInThemes.source(named: "plain")!)
+        var variant = json["variants"]!.arrayValue![0]
+        var base = variant["base"]!
+        base.set("backgroundImage", "legacy/background.png")
+        variant.set("base", base)
+        json.set("variants", [variant])
+        json.set("identifier", "legacy")
+        json.set("name", "Legacy")
+        let legacy = themes.appendingPathComponent("legacy.dstheme")
+        try json.pretty.write(to: legacy, atomically: true, encoding: .utf8)
+        let (listed, _, _) = h.call("list_themes")
+        t.isTrue(listed.serialized.contains("\"legacy\""), "the plain JSON theme still loads")
+
+        let (_, customError, _) = h.call("customize_theme", ["themeID": "legacy",
+                                                             "changes": ["backgroundColor": "#102030"]])
+        t.isFalse(customError)
+        let converted = try ThemePackage(contentsOf: legacy)
+        t.isTrue(ThemePackage.isArchive(try Data(contentsOf: legacy)), "rewritten as a package")
+        t.equal(converted.files["images/background.png"], grayRamp(), "the picture packed in")
+        t.isTrue(converted.source.contains("images/background.png"), "the JSON points inside the package")
+        // The picture beside it is no longer needed.
+        try FileManager.default.removeItem(at: themes.appendingPathComponent("legacy"))
+        let (renamed, renameError, _) = h.call("rename_theme", ["themeID": "legacy", "name": "Legacy 2"])
+        t.isFalse(renameError)
+        t.equal(renamed["theme"]?["name"]?.stringValue, "Legacy 2")
+        t.equal(try ThemePackage(contentsOf: legacy).files["images/background.png"], grayRamp(),
+                "the picture survives a rewrite")
+        let (cloned, cloneError, _) = h.call("create_theme", ["themeID": "legacy", "name": "Clone"])
+        t.isFalse(cloneError)
+        t.equal(cloned["theme"]?["themeID"]?.stringValue, "clone")
+        t.equal(try ThemePackage(contentsOf: themes.appendingPathComponent("clone.dstheme"))
+                    .files["images/background.png"], grayRamp(), "a clone carries the picture")
     }
 
     t.test("an applied library theme deleted from disk falls back to Plain with a warning") {
