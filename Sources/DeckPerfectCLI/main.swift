@@ -13,7 +13,7 @@ func usage() -> String {
     OPTIONS
       -o, --output <file>       Destination PDF (default: the input with a .pdf extension)
       -t, --theme <name>        Bundled theme: \(BuiltInThemes.names.joined(separator: ", "))
-          --theme-file <file>   Load an external theme: a .dstheme package (a ZIP of theme.json,
+          --theme-file <file>   Load an external theme: a .dptheme package (a ZIP of theme.json,
                                 its pictures and fonts)
       -v, --variant <n>         1-based index of the colour variant of the theme
       -a, --aspect <16:9|4:3>   Force the aspect ratio
@@ -47,7 +47,7 @@ func usage() -> String {
           --preview-slides <n,n,n>
                                 With --choose-theme: the slides to preview (default: chosen)
           --theme-from-pptx <file.pptx|file.potx>
-                                Write a theme package (.dstheme) with the colours, fonts, type
+                                Write a theme package (.dptheme) with the colours, fonts, type
                                 scale, margins and background picture of a PowerPoint file,
                                 and the fonts it uses that macOS lacks; -o sets the destination
                                 (default: next to it), --name the theme's name
@@ -60,7 +60,7 @@ func usage() -> String {
     EXAMPLES
       deckperfect talk.md
       deckperfect talk.md -o build/talk.pdf -t dark -v 2 --autoscale
-      deckperfect talk.md --theme-file ~/Themes/Mine.dstheme --substitute-font "Inter-Bold=Helvetica Neue Bold"
+      deckperfect talk.md --theme-file ~/Themes/Mine.dptheme --substitute-font "Inter-Bold=Helvetica Neue Bold"
       deckperfect talk.md --present
       deckperfect talk.md --watch
       deckperfect talk.md --present --watch
@@ -68,7 +68,7 @@ func usage() -> String {
       deckperfect talk.md --present --projector-display 2 --notes-display 1
       deckperfect talk.md --choose-theme
       deckperfect --fonts
-      deckperfect --theme-from-pptx Template.pptx -o Company.dstheme
+      deckperfect --theme-from-pptx Template.pptx -o Company.dptheme
       deckperfect --mcp
     """
 }
@@ -284,7 +284,7 @@ func printFontCatalog() {
     print("\nTo install the missing ones: Scripts/fetch-open-fonts.sh")
 }
 
-/// `--theme-from-pptx`: reads a PowerPoint file and writes a `.dstheme`. It
+/// `--theme-from-pptx`: reads a PowerPoint file and writes a `.dptheme`. It
 /// accepts `-o/--output` and `--name` beside it and nothing else.
 func runPowerPointImport(_ arguments: [String]) -> Never {
     func fail(_ message: String) -> Never {
@@ -316,7 +316,7 @@ func runPowerPointImport(_ arguments: [String]) -> Never {
     }
     guard let input else { fail("--theme-from-pptx requires a file") }
     guard FileManager.default.fileExists(atPath: input.path) else { fail("file not found: \(input.path)") }
-    let destination = output ?? input.deletingPathExtension().appendingPathExtension("dstheme")
+    let destination = output ?? input.deletingPathExtension().appendingPathExtension("dptheme")
     do {
         // One file: the theme JSON, its pictures and the fonts it needs that
         // macOS does not ship, packed in a ZIP (`ThemePackage`).

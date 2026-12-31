@@ -19,7 +19,7 @@ public enum ThemeLoaderError: Error, CustomStringConvertible {
     }
 }
 
-/// Loads a theme: a `.dstheme` package (a ZIP of `theme.json`, its pictures
+/// Loads a theme: a `.dptheme` package (a ZIP of `theme.json`, its pictures
 /// and its fonts, see `ThemePackage`). Plain JSON text is still accepted for
 /// compatibility with other software (deprecated, undocumented).
 /// These files use permissive JSON (trailing commas, comments), so the text is

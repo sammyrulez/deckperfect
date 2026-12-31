@@ -2,7 +2,7 @@ import Foundation
 import CoreText
 import CryptoKit
 
-/// A theme as it is saved: a ZIP archive (`.dstheme`) holding the theme JSON as
+/// A theme as it is saved: a ZIP archive (`.dptheme`) holding the theme JSON as
 /// `theme.json`, the pictures it uses under `images/` and the fonts it needs
 /// that macOS does not ship under `fonts/`. A theme so packed renders the same
 /// on another Mac: nothing it refers to stays behind.

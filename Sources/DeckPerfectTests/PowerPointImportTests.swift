@@ -254,7 +254,7 @@ func runPowerPointImportTests(_ t: TestRunner) {
         first.set("base", base)
         variants[0] = first
         json.set("variants", .array(variants))
-        let themeFile = themeFolder.appendingPathComponent("Brand.dstheme")
+        let themeFile = themeFolder.appendingPathComponent("Brand.json")
         try json.pretty.write(to: themeFile, atomically: true, encoding: .utf8)
         let theme = try ThemeLoader().load(contentsOf: themeFile)
         t.equal(theme.variants[0].backgroundImage?.standardizedFileURL.path,
@@ -312,7 +312,7 @@ func runPowerPointImportTests(_ t: TestRunner) {
 
         let elsewhere = folder.appendingPathComponent("package-dst-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: elsewhere, withIntermediateDirectories: true)
-        let file = elsewhere.appendingPathComponent("Moved.dstheme")
+        let file = elsewhere.appendingPathComponent("Moved.dptheme")
         try package.write(to: file)
         try FileManager.default.removeItem(at: source)
         let archive = try ZipArchive(url: file)
@@ -354,7 +354,7 @@ func runPowerPointImportTests(_ t: TestRunner) {
         let fresh = try ThemePackage.packing(source: json.pretty, baseURL: nil).package
         t.equal(fresh.files.count, 0, "a macOS font is never packed")
 
-        let file = folder.appendingPathComponent("fonts-\(UUID().uuidString).dstheme")
+        let file = folder.appendingPathComponent("fonts-\(UUID().uuidString).dptheme")
         try used.write(to: file)
         t.isTrue(try ThemeLoader().load(contentsOf: file).stylesheet["base"]?.style["code"]?.font == "Menlo-Regular")
     }

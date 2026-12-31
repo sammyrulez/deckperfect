@@ -3,7 +3,7 @@ import CryptoKit
 import CoreText
 
 /// The themes the MCP server can list, inspect, apply and edit: the bundled
-/// ones, immutable, and a user library of `.dstheme` packages: ZIP archives of
+/// ones, immutable, and a user library of `.dptheme` packages: ZIP archives of
 /// the theme JSON (`theme.json`), its pictures and its fonts (`ThemePackage`).
 /// Plain JSON files (deprecated, kept for compatibility) still load, and become
 /// packages the first time they are changed.
@@ -23,6 +23,12 @@ public final class ThemeLibrary {
     }
 
     public let directory: URL
+
+    /// The extension of the theme packages the library writes.
+    static let fileExtension = "dptheme"
+    /// What it reads: its packages, and the plain JSON theme files of other
+    /// software (deprecated, read for compatibility only).
+    static let readableExtensions: Set<String> = [fileExtension, "json", "ds" + "theme"]
 
     public init(directory: URL) {
         self.directory = directory
@@ -69,7 +75,7 @@ public final class ThemeLibrary {
         var problems: [String] = []
         let builtInIDs = Set(builtIns.map(\.id))
         for url in files.sorted(by: { $0.lastPathComponent < $1.lastPathComponent })
-        where ["dstheme", "json"].contains(url.pathExtension.lowercased()) {
+        where ThemeLibrary.readableExtensions.contains(url.pathExtension.lowercased()) {
             do {
                 let package = try ThemePackage(contentsOf: url)
                 let document = try ThemeLoader().load(package, folder: directory)
@@ -165,7 +171,9 @@ public final class ThemeLibrary {
     /// plain JSON theme's, relative to the library) and the fonts it uses that
     /// macOS does not ship are packed in too.
     @discardableResult
-    private func write(_ value: JSON, to url: URL, files: [String: Data] = [:]) throws -> Entry {
+    private func write(_ value: JSON, to requested: URL, files: [String: Data] = [:]) throws -> Entry {
+        // A plain JSON file of other software becomes a package with our extension.
+        let url = requested.deletingPathExtension().appendingPathExtension(ThemeLibrary.fileExtension)
         let package: ThemePackage
         let document: ThemeDocument
         do {
@@ -177,6 +185,9 @@ public final class ThemeLibrary {
         }
         try ensureDirectory()
         try package.write(to: url)
+        if requested.standardizedFileURL != url.standardizedFileURL {
+            try? FileManager.default.removeItem(at: requested)
+        }
         return Entry(id: document.identifier, name: document.name, builtIn: false,
                      url: url, source: package.source, files: package.files, document: document)
     }
@@ -188,7 +199,7 @@ public final class ThemeLibrary {
         var candidate = base
         var counter = 2
         while taken.contains(candidate)
-                || FileManager.default.fileExists(atPath: directory.appendingPathComponent(candidate + ".dstheme").path) {
+                || FileManager.default.fileExists(atPath: directory.appendingPathComponent(candidate + "." + ThemeLibrary.fileExtension).path) {
             candidate = "\(base)-\(counter)"
             counter += 1
         }
@@ -218,7 +229,7 @@ public final class ThemeLibrary {
         let identifier = freshIdentifier(for: trimmed)
         value.set("identifier", .string(identifier))
         value.set("name", .string(trimmed))
-        return try write(value, to: directory.appendingPathComponent(identifier + ".dstheme"),
+        return try write(value, to: directory.appendingPathComponent(identifier + "." + ThemeLibrary.fileExtension),
                          files: source.files)
     }
 
@@ -244,7 +255,7 @@ public final class ThemeLibrary {
             throw ToolError("IMPORT_FAILED", "\(error)")
         }
         let entry = try write(try JSON.parse(result.source),
-                              to: directory.appendingPathComponent(identifier + ".dstheme"),
+                              to: directory.appendingPathComponent(identifier + "." + ThemeLibrary.fileExtension),
                               files: result.assets)
         return (entry, result)
     }

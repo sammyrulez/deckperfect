@@ -52,7 +52,7 @@ Without them the render still works, with the fallback output described below.
 deckperfect talk.md                        # → talk.pdf
 deckperfect talk.md -o build/talk.pdf -t dark -v 2
 deckperfect talk.md --autoscale --notes
-deckperfect talk.md --theme-file Mine.dstheme
+deckperfect talk.md --theme-file Mine.dptheme
 deckperfect talk.md --present              # present on screen instead of writing the PDF
 deckperfect talk.md --watch                # write the PDF again on every save
 deckperfect talk.md --present --watch      # the projector follows the saves
@@ -65,7 +65,7 @@ The input can also be a `.textbundle`: its `text.md` is rendered, with its asset
 |---|---|
 | `-o, --output <file>` | Destination PDF (default: the input with a `.pdf` extension) |
 | `-t, --theme <name>` | Bundled theme: `plain`, `dark`, `ink`, `zodiak`, `folio`, `signal`, `rally` (case does not matter; an unknown name is an error) |
-| `--theme-file <file>` | External theme: a `.dstheme` [theme package](#theme-packages) |
+| `--theme-file <file>` | External theme: a `.dptheme` [theme package](#theme-packages) |
 | `-v, --variant <n>` | Colour variant, 1-based |
 | `-a, --aspect <16:9\|4:3>` | Force the aspect ratio |
 | `--notes` | A presenter notes page after every slide |
@@ -117,9 +117,9 @@ window was open (exit code 1). Beside `--choose-theme` only `--preview-slides`,
 ### Theme from a PowerPoint file
 
 ```bash
-deckperfect --theme-from-pptx Template.pptx                 # → Template.dstheme
-deckperfect --theme-from-pptx Template.potx -o Company.dstheme --name "Company"
-deckperfect talk.md --theme-file Company.dstheme -v 2
+deckperfect --theme-from-pptx Template.pptx                 # → Template.dptheme
+deckperfect --theme-from-pptx Template.potx -o Company.dptheme --name "Company"
+deckperfect talk.md --theme-file Company.dptheme -v 2
 ```
 
 Reads a PowerPoint presentation or template (`.pptx`, `.potx`) and writes a
@@ -142,7 +142,7 @@ A **gradient** background becomes the `master` variant's `backgroundGradient`
 inside the package, as `images/background.png`; the picture is recoloured as
 PowerPoint shows it (`duotone`, transparency over the background colour). The
 heading and body fonts go in too when they are installed and are not macOS's own,
-so the one `.dstheme` file is all another Mac needs.
+so the one `.dptheme` file is all another Mac needs.
 
 What a theme cannot hold is reported on `stderr` and left out: the master's
 pictures and logos, patterns (their background colour is used), pictures in a
@@ -152,10 +152,10 @@ the same into the theme library.
 
 #### Theme packages
 
-A `.dstheme` file is a ZIP archive:
+A `.dptheme` file is a ZIP archive:
 
 ```
-Company.dstheme
+Company.dptheme
 ├── theme.json        the theme: identifier, name, stylesheet, variants
 ├── images/           the background pictures its variants use
 │   └── background.png
@@ -176,7 +176,7 @@ a theme.
 `--theme-from-pptx` and the MCP theme tools (`create_theme`, `customize_theme`,
 `rename_theme`, `import_pptx_theme`) write packages. To make one by hand, zip
 `theme.json` with its `images/` and `fonts/` folders and rename the archive to
-`.dstheme`.
+`.dptheme`.
 
 #### Theme backgrounds
 
@@ -428,7 +428,7 @@ Details worth knowing:
   its parent must exist and an existing output is replaced only with
   `overwrite: true`. PNG width is up to 8192 px, the height follows the deck's
   aspect ratio. Relative paths resolve against the server's working directory.
-- **Theme library.** User themes are `.dstheme` [packages](#theme-packages) in
+- **Theme library.** User themes are `.dptheme` [packages](#theme-packages) in
   `~/Library/Application Support/deckperfect/Themes` (`DECKPERFECT_THEMES_DIR`
   overrides it). The bundled themes are read-only: `create_theme` clones them.
   Inside the server a deck's `theme:` directive may name a library theme; the

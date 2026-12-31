@@ -110,7 +110,7 @@ export DECKPERFECT_ENGINES=~/deckperfect-engines</pre>
 <pre>deckperfect talk.md                        # → talk.pdf
 deckperfect talk.md -o build/talk.pdf -t dark -v 2
 deckperfect talk.md --autoscale --notes
-deckperfect talk.md --theme-file Mine.dstheme
+deckperfect talk.md --theme-file Mine.dptheme
 deckperfect talk.md --present              # present on screen
 deckperfect talk.md --watch                # write the PDF again on every save
 deckperfect talk.md --textbundle talk.textbundle</pre>
@@ -121,7 +121,7 @@ deckperfect talk.md --textbundle talk.textbundle</pre>
 <tbody>
 <tr><td><code>-o, --output &lt;file&gt;</code></td><td>Destination PDF (default: the input with a .pdf extension)</td></tr>
 <tr><td><code>-t, --theme &lt;name&gt;</code></td><td>Bundled theme: plain, dark, ink, zodiak, folio, signal, rally (case does not matter; an unknown name is an error)</td></tr>
-<tr><td><code>--theme-file &lt;file&gt;</code></td><td>External theme: a .dstheme package (<a href="#themes">Themes</a>)</td></tr>
+<tr><td><code>--theme-file &lt;file&gt;</code></td><td>External theme: a .dptheme package (<a href="#themes">Themes</a>)</td></tr>
 <tr><td><code>-v, --variant &lt;n&gt;</code></td><td>Colour variant, 1-based</td></tr>
 <tr><td><code>-a, --aspect &lt;16:9|4:3&gt;</code></td><td>Force the aspect ratio</td></tr>
 <tr><td><code>--notes</code></td><td>A presenter notes page after every slide</td></tr>
@@ -257,7 +257,7 @@ func autoscale(area: CGRect) -&gt; CGFloat { … }
 <span class="lbl">[10]</span>
 <h2>Themes</h2>
 <p><code>theme: Folio, 3</code> picks the theme and its variant, counted from 1. The name ignores case and spaces. To choose by eye: <code>deckperfect talk.md --choose-theme</code>.</p>
-<p>A theme file (<code>.dstheme</code>) is a ZIP archive: <code>theme.json</code> with the theme, <code>images/</code> with the background pictures its variants use, and <code>fonts/</code> with the fonts its styles name that macOS does not ship. When a theme is loaded its fonts are registered for deckperfect alone, nothing is installed; fonts in <code>/System</code> are never packed. Mind the licence of the fonts you pack before sharing a theme. To make one by hand, zip <code>theme.json</code> with its folders and rename the archive to <code>.dstheme</code>.</p>
+<p>A theme file (<code>.dptheme</code>) is a ZIP archive: <code>theme.json</code> with the theme, <code>images/</code> with the background pictures its variants use, and <code>fonts/</code> with the fonts its styles name that macOS does not ship. When a theme is loaded its fonts are registered for deckperfect alone, nothing is installed; fonts in <code>/System</code> are never packed. Mind the licence of the fonts you pack before sharing a theme. To make one by hand, zip <code>theme.json</code> with its folders and rename the archive to <code>.dptheme</code>.</p>
 <p>A theme can give a variant a <strong>gradient</strong> or a <strong>picture</strong> as background, next to its colour: <code>"backgroundGradient": {"colors": ["#0E2841", "#156082"], "angle": 90}</code> (degrees clockwise from left → right) and <code>"backgroundImage": "images/background.png"</code>, relative to the root of the package. A slide's own picture or <code>background-color</code> replaces them.</p>
 <div style="overflow-x: auto">
 <table class="t">
@@ -275,8 +275,8 @@ func autoscale(area: CGRect) -&gt; CGFloat { … }
 </div>
 <h3>From a PowerPoint file</h3>
 <p>A company template or a colleague's deck can become a theme: deckperfect reads the colour scheme, the heading and body fonts, the title and body sizes, alignment and capitals of the slide master, its background colour and the margins of its placeholders, scaled to deckperfect's slide size.</p>
-<pre>deckperfect --theme-from-pptx Template.pptx -o Company.dstheme --name "Company"
-deckperfect talk.md --theme-file Company.dstheme -v 2</pre>
+<pre>deckperfect --theme-from-pptx Template.pptx -o Company.dptheme --name "Company"
+deckperfect talk.md --theme-file Company.dptheme -v 2</pre>
 <p>Three variants: <code>master</code> with the master's own palette, <code>dark</code> (or <code>light</code>) and <code>accent</code>. Gradient backgrounds become the theme's <code>backgroundGradient</code>; a picture background goes inside the package (<code>images/background.png</code>), recoloured as PowerPoint shows it, together with the installed fonts it uses that macOS does not ship. Logos and other pictures of the master are left out, and said so. Fonts that are not installed go through the usual <a href="#fonts">substitution</a>. The MCP tool <code>import_pptx_theme</code> does the same into the theme library.</p>
 </section>
 
@@ -430,7 +430,7 @@ deckperfect talk.md --present --transition fade(0.4)</pre>
 </div>
 <h3>Details worth knowing</h3>
 <p><strong>Output.</strong> Render tools create the output directory (or PDF file) atomically; its parent must exist and an existing output is replaced only with <code>overwrite: true</code>. PNG width is up to 8192 px, the height follows the deck's aspect ratio.</p>
-<p><strong>Theme library.</strong> User themes are <code>.dstheme</code> packages in <code>~/Library/Application Support/deckperfect/Themes</code> (<code>DECKPERFECT_THEMES_DIR</code> overrides it). Bundled themes are read-only: <code>create_theme</code> clones them. Inside the server a deck's <code>theme:</code> may name a library theme; the plain command line never reads the library.</p>
+<p><strong>Theme library.</strong> User themes are <code>.dptheme</code> packages in <code>~/Library/Application Support/deckperfect/Themes</code> (<code>DECKPERFECT_THEMES_DIR</code> overrides it). Bundled themes are read-only: <code>create_theme</code> clones them. Inside the server a deck's <code>theme:</code> may name a library theme; the plain command line never reads the library.</p>
 <p><strong>Presentations</strong> run in a child process (<code>deckperfect &lt;deck&gt; --present --present-control</code>): <code>esc</code> still ends them, and they close when the MCP client disconnects. Only full-screen mode exists.</p>
 <p><strong>Stdout</strong> carries protocol messages only; warnings and logs go to stderr, which MCP clients show in their logs. <code>Scripts/mcp-smoke.sh</code> runs an end-to-end session against the built executable.</p>
 </section>

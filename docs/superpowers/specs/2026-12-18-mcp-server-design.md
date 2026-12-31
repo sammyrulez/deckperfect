@@ -160,7 +160,7 @@ Names: `render_markdown` → `slide.png`; `render_slide` → `slide-003.png` or
 
 ### Themes
 
-`ThemeLibrary` lists the bundled themes (immutable) and the `.dstheme` JSON
+`ThemeLibrary` lists the bundled themes (immutable) and the `.dptheme` JSON
 files of a user library at `~/Library/Application Support/deckperfect/Themes`
 (override: `DECKPERFECT_THEMES_DIR`). Theme IDs are the `identifier` of the
 JSON; variant IDs are the 1-based index as a string, as `-v` takes it (the

@@ -761,7 +761,7 @@ final class MCPContext {
                     + " its colour scheme, heading and body fonts, the title and body sizes, bold, alignment and"
                     + " capitals of the slide master, its background (colour, gradient or picture) and the margins"
                     + " of its placeholders. Three variants: the master's palette, its dark (or light) counterpart,"
-                    + " and one on the first accent. Saved as one .dstheme package with the background picture and"
+                    + " and one on the first accent. Saved as one .dptheme package with the background picture and"
                     + " the installed non-macOS fonts it uses. Pictures and logos of the master are not carried over:"
                     + " the warnings say what was left out. Relative paths use workingDirectory, otherwise the server's.",
                 inputSchema: Schema.object([

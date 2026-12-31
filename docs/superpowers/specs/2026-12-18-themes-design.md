@@ -113,7 +113,7 @@ choices would hit; both are fixed in the engine, with tests, and
 - **One shared stylesheet with only fonts and colours changing**, as `plain`/`dark`/
   `ink` do. It cannot give "distinctive typography": letter case, tracking, header
   scale, layout anchoring and quote treatment are what make the four different.
-- **Theme files on disk (`.dstheme`) loaded at run time.** The bundled themes are
+- **Theme files on disk (`.dptheme`) loaded at run time.** The bundled themes are
   Swift strings so that the binary is self-contained; the same applies here.
 - **A hard error for an unknown `theme:` in the deck.** Decks written for Deckset name
   its other themes (Fira, Ledger…); failing them would be a regression.

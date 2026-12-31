@@ -5,7 +5,7 @@
 Someone has a `.pptx` (a company template, a colleague's deck) and wants their
 Markdown deck to look like it: the same palette, the same fonts, the same type
 scale and margins. deckperfect reads the PowerPoint file and writes a theme in
-its own JSON format (`.dstheme`), usable with `--theme-file` and in the MCP theme
+its own JSON format (`.dptheme`), usable with `--theme-file` and in the MCP theme
 library.
 
 ## Goals
@@ -60,7 +60,7 @@ library.
   legible of `lt1`/`dk1` as text).
 - The result is loaded with `ThemeLoader` before it is written: never a file the
   renderer refuses.
-- CLI: `deckperfect --theme-from-pptx Template.pptx [-o Out.dstheme] [--name N]`,
+- CLI: `deckperfect --theme-from-pptx Template.pptx [-o Out.dptheme] [--name N]`,
   printing a summary and the warnings. MCP: `import_pptx_theme { path, name? }`
   → library entry, with the same warnings.
 

@@ -252,7 +252,7 @@ public final class MCPServer {
         assetBaseDirectory. render_slide creates a PNG from one saved slide with pixelWidth and an \
         outputDirectory whose parent exists; export_presentation renders selected or all slides \
         and build steps as PNG or as a one-slide-per-page vector PDF. Theme tools manage the \
-        bundled themes (immutable) and a user library of .dstheme packages (a ZIP of theme.json \
+        bundled themes (immutable) and a user library of .dptheme packages (a ZIP of theme.json \
         with its images/ and fonts/); a theme: directive in the Markdown wins over apply_theme. Font IDs are exact PostScript names. search_documentation \
         and read_documentation cover the README and the authoring guide.
         """
