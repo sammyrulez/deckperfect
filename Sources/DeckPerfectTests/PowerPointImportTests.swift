@@ -1,6 +1,7 @@
 import Foundation
 import CoreGraphics
 import ImageIO
+import CoreText
 import DeckPerfect
 
 /// The parts of a minimal PowerPoint file, written the way PowerPoint writes
@@ -253,7 +254,7 @@ func runPowerPointImportTests(_ t: TestRunner) {
         first.set("base", base)
         variants[0] = first
         json.set("variants", .array(variants))
-        let themeFile = themeFolder.appendingPathComponent("Brand.dstheme")
+        let themeFile = themeFolder.appendingPathComponent("Brand.json")
         try json.pretty.write(to: themeFile, atomically: true, encoding: .utf8)
         let theme = try ThemeLoader().load(contentsOf: themeFile)
         t.equal(theme.variants[0].backgroundImage?.standardizedFileURL.path,
@@ -275,6 +276,97 @@ func runPowerPointImportTests(_ t: TestRunner) {
         let photo = folder.appendingPathComponent("photo.png")
         try grayRamp().write(to: photo)
         t.equal(layout("![](photo.png)\n\n# Title").backgroundImages.count, 1, "the slide's picture replaces it")
+    }
+
+    t.test("the ZIP writer's archives read back, deflated and stored") {
+        var writer = ZipWriter()
+        let text = Data(String(repeating: "deckperfect theme ", count: 200).utf8)
+        let noise = Data((0..<4096).map { UInt8(truncatingIfNeeded: $0 &* 2_654_435_761 >> 7) })
+        try writer.add("theme.json", text)
+        try writer.add("images/noise.bin", noise)
+        try writer.add("empty.txt", Data())
+        t.isTrue((try? writer.add("theme.json", text)) == nil, "a duplicate path is refused")
+        let archive = try ZipArchive(data: writer.finish())
+        t.equal(try archive.contents(of: "theme.json"), text)
+        t.equal(try archive.contents(of: "images/noise.bin"), noise)
+        t.equal(try archive.contents(of: "empty.txt"), Data())
+        t.equal(writer.finish(), writer.finish(), "the same content gives the same bytes")
+    }
+
+    t.test("a theme package carries its picture and loads anywhere") {
+        let source = folder.appendingPathComponent("package-src-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: source.appendingPathComponent("art"),
+                                                withIntermediateDirectories: true)
+        try grayRamp().write(to: source.appendingPathComponent("art/back.png"))
+        var json = try JSON.parse(BuiltInThemes.source(named: "plain")!)
+        var variant = json["variants"]!.arrayValue![0]
+        var base = variant["base"]!
+        base.set("backgroundImage", "art/back.png")
+        variant.set("base", base)
+        json.set("variants", [variant, variant])
+        let (package, warnings) = try ThemePackage.packing(source: json.pretty, baseURL: source)
+        t.equal(warnings, [])
+        t.equal(Array(package.files.keys), ["images/back.png"], "one copy for both variants")
+        t.isTrue(package.source.contains("\"images/back.png\""))
+        t.isFalse(package.source.contains("art/back.png"))
+
+        let elsewhere = folder.appendingPathComponent("package-dst-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: elsewhere, withIntermediateDirectories: true)
+        let file = elsewhere.appendingPathComponent("Moved.dptheme")
+        try package.write(to: file)
+        try FileManager.default.removeItem(at: source)
+        let archive = try ZipArchive(url: file)
+        t.equal(Set(archive.entries.keys), ["theme.json", "images/back.png"])
+        let theme = try ThemeLoader().load(contentsOf: file)
+        t.equal(theme.variants.count, 2)
+        let picture = theme.variants[0].backgroundImage
+        t.equal(picture.flatMap { try? Data(contentsOf: $0) }, grayRamp(), "the picture comes from the package")
+
+        let missing = try ThemePackage.packing(source: json.pretty, baseURL: source)
+        t.equal(missing.package.files.count, 0)
+        t.equal(missing.warnings.count, 2, "a missing picture is reported, per variant")
+    }
+
+    t.test("a theme package keeps the fonts its stylesheet names and drops the others") {
+        let fontURL = CTFontDescriptorCopyAttribute(
+            CTFontDescriptorCreateWithNameAndSize("Menlo-Regular" as CFString, 12), kCTFontURLAttribute) as? URL
+        guard let fontURL, let fontData = try? Data(contentsOf: fontURL) else {
+            t.record("Menlo is not installed")
+            return
+        }
+        // Plain names Menlo for code: without it, no style names Menlo.
+        var json = try JSON.parse(BuiltInThemes.source(named: "plain")!.replacingOccurrences(of: "Menlo", with: "Courier"))
+        let existing = ["fonts/" + fontURL.lastPathComponent: fontData]
+        let unused = try ThemePackage.packing(source: json.pretty, baseURL: nil, existing: existing).package
+        t.equal(unused.files.count, 0, "no style names Menlo")
+
+        var stylesheet = json["stylesheet"]!
+        var group = stylesheet["base"]!
+        var styles = group["style"]!
+        var code = styles["code"] ?? [:]
+        code.set("font", "Menlo-Regular")
+        styles.set("code", code)
+        group.set("style", styles)
+        stylesheet.set("base", group)
+        json.set("stylesheet", stylesheet)
+        let used = try ThemePackage.packing(source: json.pretty, baseURL: nil, existing: existing).package
+        t.equal(Array(used.files.keys), Array(existing.keys), "kept while named")
+        let fresh = try ThemePackage.packing(source: json.pretty, baseURL: nil).package
+        t.equal(fresh.files.count, 0, "a macOS font is never packed")
+
+        let file = folder.appendingPathComponent("fonts-\(UUID().uuidString).dptheme")
+        try used.write(to: file)
+        t.isTrue(try ThemeLoader().load(contentsOf: file).stylesheet["base"]?.style["code"]?.font == "Menlo-Regular")
+    }
+
+    t.test("a theme archive that escapes its folder is refused") {
+        var writer = ZipWriter()
+        try writer.add("theme.json", Data(BuiltInThemes.source(named: "plain")!.utf8))
+        try writer.add("../evil.png", Data([1, 2, 3]))
+        t.isTrue((try? ThemePackage(data: writer.finish())) == nil)
+        var bare = ZipWriter()
+        try bare.add("images/a.png", Data([1]))
+        t.isTrue((try? ThemePackage(data: bare.finish())) == nil, "no theme.json")
     }
 
     t.test("the gradient is drawn across the slide at its angle") {

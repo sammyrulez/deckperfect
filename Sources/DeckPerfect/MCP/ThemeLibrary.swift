@@ -3,8 +3,10 @@ import CryptoKit
 import CoreText
 
 /// The themes the MCP server can list, inspect, apply and edit: the bundled
-/// ones, immutable, and a user library of `.dstheme` files in the JSON theme
-/// format.
+/// ones, immutable, and a user library of `.dptheme` packages: ZIP archives of
+/// the theme JSON (`theme.json`), its pictures and its fonts (`ThemePackage`).
+/// Plain JSON files (deprecated, kept for compatibility) still load, and become
+/// packages the first time they are changed.
 ///
 /// The library lives in `~/Library/Application Support/deckperfect/Themes`
 /// (`DECKPERFECT_THEMES_DIR` overrides it). Files are edited as JSON
@@ -22,6 +24,12 @@ public final class ThemeLibrary {
 
     public let directory: URL
 
+    /// The extension of the theme packages the library writes.
+    static let fileExtension = "dptheme"
+    /// What it reads: its packages, and the plain JSON theme files of other
+    /// software (deprecated, read for compatibility only).
+    static let readableExtensions: Set<String> = [fileExtension, "json", "ds" + "theme"]
+
     public init(directory: URL) {
         self.directory = directory
     }
@@ -35,6 +43,8 @@ public final class ThemeLibrary {
         var url: URL?
         /// The JSON text, as stored.
         var source: String
+        /// The pictures and fonts of its package, by path inside the archive.
+        var files: [String: Data] = [:]
         var document: ThemeDocument
         /// SHA-256 of the source: what `expectedRevision` is compared with.
         var revision: String { ThemeLibrary.digest(source) }
@@ -65,12 +75,10 @@ public final class ThemeLibrary {
         var problems: [String] = []
         let builtInIDs = Set(builtIns.map(\.id))
         for url in files.sorted(by: { $0.lastPathComponent < $1.lastPathComponent })
-        where ["dstheme", "json"].contains(url.pathExtension.lowercased()) {
+        where ThemeLibrary.readableExtensions.contains(url.pathExtension.lowercased()) {
             do {
-                guard let source = try? String(contentsOf: url, encoding: .utf8) else {
-                    throw ThemeLoaderError.unreadable(url)
-                }
-                let document = try ThemeLoader().load(source, baseURL: directory)
+                let package = try ThemePackage(contentsOf: url)
+                let document = try ThemeLoader().load(package, folder: directory)
                 // A library theme cannot shadow a bundled one: the bundled
                 // identifiers are what a deck written for any machine refers to.
                 guard !builtInIDs.contains(document.identifier.lowercased()) else {
@@ -79,7 +87,8 @@ public final class ThemeLibrary {
                     continue
                 }
                 entries.append(Entry(id: document.identifier, name: document.name, builtIn: false,
-                                     url: url, source: source, document: document))
+                                     url: url, source: package.source, files: package.files,
+                                     document: document))
             } catch {
                 problems.append("\(url.lastPathComponent): \(error)")
             }
@@ -156,21 +165,31 @@ public final class ThemeLibrary {
         return value
     }
 
-    /// Writes a theme after checking it still loads: a customisation must never
-    /// leave a file the renderer refuses.
+    /// Writes a theme package after checking it still loads: a customisation
+    /// must never leave a file the renderer refuses. `files` are the pictures
+    /// and fonts of the package the theme came from; pictures outside it (a
+    /// plain JSON theme's, relative to the library) and the fonts it uses that
+    /// macOS does not ship are packed in too.
     @discardableResult
-    private func write(_ value: JSON, to url: URL) throws -> Entry {
-        let text = value.pretty + "\n"
+    private func write(_ value: JSON, to requested: URL, files: [String: Data] = [:]) throws -> Entry {
+        // A plain JSON file of other software becomes a package with our extension.
+        let url = requested.deletingPathExtension().appendingPathExtension(ThemeLibrary.fileExtension)
+        let package: ThemePackage
         let document: ThemeDocument
         do {
-            document = try ThemeLoader().load(text, baseURL: directory)
+            package = try ThemePackage.packing(source: value.pretty + "\n", baseURL: directory,
+                                               existing: files).package
+            document = try ThemeLoader().load(package, folder: directory)
         } catch {
             throw ToolError("INVALID_THEME", "the result would not load: \(error)")
         }
         try ensureDirectory()
-        try text.write(to: url, atomically: true, encoding: .utf8)
+        try package.write(to: url)
+        if requested.standardizedFileURL != url.standardizedFileURL {
+            try? FileManager.default.removeItem(at: requested)
+        }
         return Entry(id: document.identifier, name: document.name, builtIn: false,
-                     url: url, source: text, document: document)
+                     url: url, source: package.source, files: package.files, document: document)
     }
 
     /// A fresh identifier from the name: `My Talk` → `my-talk`, then `my-talk-2`.
@@ -180,7 +199,7 @@ public final class ThemeLibrary {
         var candidate = base
         var counter = 2
         while taken.contains(candidate)
-                || FileManager.default.fileExists(atPath: directory.appendingPathComponent(candidate + ".dstheme").path) {
+                || FileManager.default.fileExists(atPath: directory.appendingPathComponent(candidate + "." + ThemeLibrary.fileExtension).path) {
             candidate = "\(base)-\(counter)"
             counter += 1
         }
@@ -210,7 +229,8 @@ public final class ThemeLibrary {
         let identifier = freshIdentifier(for: trimmed)
         value.set("identifier", .string(identifier))
         value.set("name", .string(trimmed))
-        return try write(value, to: directory.appendingPathComponent(identifier + ".dstheme"))
+        return try write(value, to: directory.appendingPathComponent(identifier + "." + ThemeLibrary.fileExtension),
+                         files: source.files)
     }
 
     /// Builds a theme from a PowerPoint file and saves it into the library,
@@ -229,19 +249,14 @@ public final class ThemeLibrary {
         let identifier = freshIdentifier(for: trimmed)
         let result: PowerPointThemeImporter.Result
         do {
-            result = try PowerPointThemeImporter().importTheme(from: url, name: trimmed, identifier: identifier)
+            result = try PowerPointThemeImporter().importTheme(from: url, name: trimmed, identifier: identifier,
+                                                               assetFolder: ThemePackage.imageFolder)
         } catch {
             throw ToolError("IMPORT_FAILED", "\(error)")
         }
-        try ensureDirectory()
-        for (relative, data) in result.assets {
-            let file = directory.appendingPathComponent(relative)
-            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(),
-                                                    withIntermediateDirectories: true)
-            try data.write(to: file, options: .atomic)
-        }
         let entry = try write(try JSON.parse(result.source),
-                              to: directory.appendingPathComponent(identifier + ".dstheme"))
+                              to: directory.appendingPathComponent(identifier + "." + ThemeLibrary.fileExtension),
+                              files: result.assets)
         return (entry, result)
     }
 
@@ -257,7 +272,7 @@ public final class ThemeLibrary {
         }
         var value = try json(of: current)
         value.set("name", .string(trimmed))
-        return try write(value, to: current.url!)
+        return try write(value, to: current.url!, files: current.files)
     }
 
     func remove(id: String, expectedRevision: String?) throws -> Entry {
@@ -341,7 +356,7 @@ public final class ThemeLibrary {
         for style in changes["styles"]?.arrayValue ?? [] {
             try apply(style, with: &editor)
         }
-        return try write(editor.root, to: current.url!)
+        return try write(editor.root, to: current.url!, files: current.files)
     }
 
     private func apply(_ style: JSON, with editor: inout ThemeEditor) throws {

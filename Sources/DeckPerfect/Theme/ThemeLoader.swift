@@ -19,17 +19,25 @@ public enum ThemeLoaderError: Error, CustomStringConvertible {
     }
 }
 
-/// Loads a theme in the JSON theme format (`.dstheme`, `.json`).
+/// Loads a theme: a `.dptheme` package (a ZIP of `theme.json`, its pictures
+/// and its fonts, see `ThemePackage`). Plain JSON text is still accepted for
+/// compatibility with other software (deprecated, undocumented).
 /// These files use permissive JSON (trailing commas, comments), so the text is
 /// normalised before being handed to JSONSerialization.
 public struct ThemeLoader {
     public init() {}
 
+    /// A package's pictures and fonts are unpacked and its fonts registered;
+    /// the relative paths of a plain JSON file are resolved against its folder.
     public func load(contentsOf url: URL) throws -> ThemeDocument {
-        guard let text = try? String(contentsOf: url, encoding: .utf8) else {
-            throw ThemeLoaderError.unreadable(url)
-        }
-        return try load(text, baseURL: url.deletingLastPathComponent())
+        let package = try ThemePackage(contentsOf: url)
+        return try load(package, folder: url.deletingLastPathComponent())
+    }
+
+    /// `folder` is where the relative paths of a package without files point.
+    public func load(_ package: ThemePackage, folder: URL?) throws -> ThemeDocument {
+        let base = try package.materialize() ?? folder
+        return try load(package.source, baseURL: base)
     }
 
     /// `baseURL` is the folder of the theme file: a relative `backgroundImage`
@@ -247,10 +255,7 @@ public struct ThemeLoader {
             }
         }
         if let path = base["backgroundImage"] as? String, !path.isEmpty {
-            let expanded = (path as NSString).expandingTildeInPath
-            variant.backgroundImage = expanded.hasPrefix("/")
-                ? URL(fileURLWithPath: expanded)
-                : URL(fileURLWithPath: expanded, relativeTo: baseURL).absoluteURL
+            variant.backgroundImage = ThemeLoader.resolve(path, against: baseURL)
         }
         for (key, value) in base {
             guard key != "backgroundColor", key != "codeColors", key != "overrides",
@@ -265,6 +270,16 @@ public struct ThemeLoader {
             variant.filterColor = ColorValue(hex)
         }
         return variant
+    }
+
+    /// A path of the theme as a file URL: absolute (or `~`) as it is, relative
+    /// against the folder `baseURL` — a folder even when written without the
+    /// trailing slash — or against the current directory without one.
+    static func resolve(_ path: String, against baseURL: URL?) -> URL {
+        let expanded = (path as NSString).expandingTildeInPath
+        if expanded.hasPrefix("/") { return URL(fileURLWithPath: expanded) }
+        let folder = baseURL.map { URL(fileURLWithPath: $0.path, isDirectory: true) }
+        return URL(fileURLWithPath: expanded, relativeTo: folder).absoluteURL
     }
 
     private func number(_ value: Any?) -> CGFloat? {
